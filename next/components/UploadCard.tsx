@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Upload, FileText, X, Sparkles } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { analyze, parseInstagram, readExportFiles } from "@/lib/parse/instagram";
+import { DIFF_KEY, diffFollowers, loadSnapshot, saveSnapshot, type FollowerDiff } from "@/lib/snapshot";
 
 type Props = {
   onFilesReady: (files: File[]) => void;
@@ -144,6 +145,19 @@ export function UploadCard({ onFilesReady }: Props) {
       try { sessionStorage.setItem("unfollowr-stats", JSON.stringify({ followers: followerCount, following: followingCount })); } catch {}
       try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(reverseItems)); } catch {}
       try { sessionStorage.setItem("unfollowr-items-mutuals", JSON.stringify(mutualItems)); } catch {}
+      // Compare with the last upload in this browser, then save this one for next time.
+      // The built-in sample files must never replace a real snapshot.
+      if (!files.every(isSample)) {
+        const currentFollowers = parsed.followers.map(e => e.username);
+        const previous = loadSnapshot();
+        const diff: FollowerDiff = previous
+          ? { since: previous.savedAt, ...diffFollowers(previous.followers, currentFollowers) }
+          : { since: null, lost: [], gained: [] };
+        saveSnapshot(currentFollowers);
+        try { sessionStorage.setItem(DIFF_KEY, JSON.stringify(diff)); } catch {}
+      } else {
+        try { sessionStorage.removeItem(DIFF_KEY); } catch {}
+      }
       setPhase("complete");
       setProgress(100);
       setEta(0);
@@ -310,6 +324,10 @@ export function UploadCard({ onFilesReady }: Props) {
       </div>
     </section>
   );
+}
+
+function isSample(file: File): boolean {
+  return /_sample\.html$/i.test(file.name);
 }
 
 function isZip(file: File): boolean {

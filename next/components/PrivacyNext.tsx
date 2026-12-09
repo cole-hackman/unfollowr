@@ -18,7 +18,7 @@ export function PrivacyNext() {
         </div>
         <div className="flex items-center gap-2.5 text-sm text-[color:var(--text-muted)]">
           <EyeOff size={16} aria-hidden className="shrink-0" />
-          Data never stored
+          Never uploaded
         </div>
       </div>
     </section>
