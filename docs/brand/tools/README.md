@@ -33,6 +33,7 @@ backgrounds only, never inside a logo file. The constant names (`ORANGE`,
 | `build-wordmark.cjs` | `wordmark{,-dark,-mono-ink,-mono-white}.svg` (outline-only), 1200 px and 28 px PNGs |
 | `build-stacked.cjs` | `wordmark-stacked*.svg/.png`, `stamp-{ink,white}` |
 | `build-og.cjs` | opaque 1200x630 `og-image.png` / `.svg` with safe-area and clearance checks |
+| `build-banner.cjs` | LinkedIn banner, 1128x191 at 2x, in `docs/brand/social/`: the homepage hero's `.hero-rain` streaks (frame 0) drawn stronger, with the tagline |
 | `text-outline.cjs` | shared typography and the outline-only SVG assertion |
 | `verify-png.cjs` | alpha, corner and edge checks on exported PNGs |
 
