@@ -71,7 +71,7 @@ def _require_admin_secret():
 
 def _parse_range(default: str = "7d") -> str:
     value = request.args.get("range", default)
-    if value not in {"24h", "7d", "28d"}:
+    if value not in {"24h", "7d", "28d", "all"}:
         return default
     return value
 
