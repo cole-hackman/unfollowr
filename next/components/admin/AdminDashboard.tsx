@@ -2,7 +2,6 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 
 type TrendPoint = { date: string; label: string; value: number };
 type KpiMetric = { current: number; previous: number; period: string };
@@ -19,7 +18,50 @@ type TrendsResponse = {
 };
 type BreakdownSlice = { label: string; value: number; color?: string };
 type TopPage = { path: string; views: number };
+type ShareItem = { label: string; count: number; value: number };
+type Audience = {
+  devices: ShareItem[];
+  browsers: ShareItem[];
+  operating_systems: ShareItem[];
+  regions: ShareItem[];
+  languages: ShareItem[];
+  region_coverage: number;
+};
+type VitalStat = {
+  samples: number;
+  p50: number | null;
+  p75: number | null;
+  p95: number | null;
+  good_pct: number | null;
+  poor_pct: number | null;
+  good_max: number;
+  poor_min: number;
+};
+type PerformanceResponse = {
+  vitals: Record<string, VitalStat>;
+  slowest_pages: { path: string; samples: number; lcp_p75: number }[];
+  analysis: {
+    runs?: number;
+    timed_runs?: number;
+    parse_ms_p50?: number | null;
+    parse_ms_p95?: number | null;
+    avg_bytes?: number | null;
+    max_bytes?: number | null;
+    errors?: number;
+    error_rate?: number | null;
+    error_reasons?: { stage: string; reason: string; count: number }[];
+  };
+};
+type LatencyRow = { name: string; count: number; failure_pct: number; p50_ms: number; p95_ms: number };
+type LatencyResponse = {
+  available: boolean;
+  reason?: string;
+  endpoints?: LatencyRow[];
+  dependencies?: LatencyRow[];
+  event_latency_trend?: { date: string; p50_ms: number; p95_ms: number }[];
+};
 type BreakdownResponse = {
+  audience?: Audience;
   export_formats: BreakdownSlice[];
   account_categories: BreakdownSlice[];
   traffic_sources: { label: string; value: number }[];
@@ -39,10 +81,40 @@ type RecentItem = {
     non_followers?: number;
     export_format?: string;
     ai_used?: boolean;
+    parse_ms?: number | null;
   };
 };
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const SECRET_KEY = "unfollowr-admin-secret";
+const MONO = "'JetBrains Mono', monospace";
+
+const VITAL_LABELS: { key: string; label: string; unit: "ms" | "" ; hint: string }[] = [
+  { key: "lcp", label: "LCP", unit: "ms", hint: "Largest paint" },
+  { key: "inp", label: "INP", unit: "ms", hint: "Input delay" },
+  { key: "cls", label: "CLS", unit: "", hint: "Layout shift" },
+  { key: "fcp", label: "FCP", unit: "ms", hint: "First paint" },
+  { key: "ttfb", label: "TTFB", unit: "ms", hint: "Server response" },
+];
+
+function fmtMs(value: number | null | undefined) {
+  if (value == null) return "—";
+  return value >= 1000 ? `${(value / 1000).toFixed(2)}s` : `${Math.round(value)}ms`;
+}
+
+function fmtBytes(value: number | null | undefined) {
+  if (value == null) return "—";
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} MB`;
+  if (value >= 1000) return `${Math.round(value / 1000)} KB`;
+  return `${value} B`;
+}
+
+function rating(stat: VitalStat | undefined): { color: string; word: string } {
+  if (!stat || stat.p75 == null) return { color: "#475569", word: "no data" };
+  if (stat.p75 <= stat.good_max) return { color: "#22C55E", word: "good" };
+  if (stat.p75 > stat.poor_min) return { color: "#EF4444", word: "poor" };
+  return { color: "#F59E0B", word: "needs work" };
+}
 
 function emptyKpis(): KpisResponse {
   return {
@@ -431,6 +503,146 @@ function TableRow({ label, value, maxValue, index }: { label: string; value: num
   );
 }
 
+// --- Section label ---
+function SectionLabel({ title, note }: { title: string; note?: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "8px 0 12px" }}>
+      <h2 style={{ fontSize: 15, fontWeight: 700, color: "#F1F5F9", letterSpacing: "-0.01em" }}>{title}</h2>
+      {note ? <span style={{ fontSize: 11, color: "#64748B" }}>{note}</span> : null}
+    </div>
+  );
+}
+
+function EmptyNote({ text }: { text: string }) {
+  return <div style={{ fontSize: 12, color: "#64748B", padding: "8px 0" }}>{text}</div>;
+}
+
+function BigNumber({ value, label }: { value: string; label: string }) {
+  return (
+    <div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: "#F1F5F9", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{value}</div>
+      <div style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>{label}</div>
+    </div>
+  );
+}
+
+function StatCard({ label, value, sub, tone, delay = 0, loading = false }: { label: string; value: string; sub: string; tone: string; delay?: number; loading?: boolean }) {
+  return (
+    <Card delay={delay} loading={loading} style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.05em" }}>{label}</div>
+      <div style={{ fontSize: 36, fontWeight: 800, color: tone, lineHeight: 1.1, marginTop: 6, fontFamily: MONO }}>{value}</div>
+      <div style={{ fontSize: 11, color: "#64748B", marginTop: 4 }}>{sub}</div>
+    </Card>
+  );
+}
+
+function VitalTile({ label, hint, unit, stat, delay = 0, loading = false }: { label: string; hint: string; unit: "ms" | ""; stat?: VitalStat; delay?: number; loading?: boolean }) {
+  const r = rating(stat);
+  const value = stat?.p75 == null ? "—" : unit === "ms" ? fmtMs(stat.p75) : stat.p75.toFixed(3);
+  const good = stat?.good_pct ?? 0;
+  const poor = stat?.poor_pct ?? 0;
+  return (
+    <Card delay={delay} loading={loading} style={{ borderTop: `3px solid ${r.color}` }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <span style={{ fontSize: 13, fontWeight: 700, color: "#CBD5E1", fontFamily: MONO }}>{label}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, color: r.color }}>{r.word}</span>
+      </div>
+      <div style={{ fontSize: 30, fontWeight: 800, color: "#F1F5F9", fontFamily: MONO, margin: "8px 0 2px", fontVariantNumeric: "tabular-nums" }}>{value}</div>
+      <div style={{ fontSize: 11, color: "#64748B", marginBottom: 12 }}>
+        {hint} · {stat?.samples ?? 0} samples
+      </div>
+      <div style={{ display: "flex", height: 6, borderRadius: 3, overflow: "hidden", background: "#1E293B" }} title={`${good}% good, ${poor}% poor`}>
+        <div style={{ width: `${good}%`, background: "#22C55E" }} />
+        <div style={{ width: `${Math.max(100 - good - poor, 0)}%`, background: stat?.samples ? "#F59E0B" : "transparent" }} />
+        <div style={{ width: `${poor}%`, background: "#EF4444" }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#64748B", marginTop: 4, fontFamily: MONO }}>
+        <span>p50 {unit === "ms" ? fmtMs(stat?.p50) : stat?.p50 ?? "—"}</span>
+        <span>p95 {unit === "ms" ? fmtMs(stat?.p95) : stat?.p95 ?? "—"}</span>
+      </div>
+    </Card>
+  );
+}
+
+function MetricRow({ label, value, sub, pct, color, index }: { label: string; value: string; sub?: string; pct: number; color: string; index: number }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 0", borderBottom: "1px solid #1E293B", animation: `fadeSlideUp 0.3s ${0.05 * index}s both` }}>
+      <span style={{ fontSize: 13, color: "#CBD5E1", flex: 1, fontFamily: MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+      {sub ? <span style={{ fontSize: 11, color: "#64748B" }}>{sub}</span> : null}
+      <div style={{ width: 80, height: 4, background: "#1E293B", borderRadius: 2, overflow: "hidden" }}>
+        <div style={{ width: `${Math.min(pct, 100)}%`, height: "100%", background: color, borderRadius: 2 }} />
+      </div>
+      <span style={{ fontSize: 13, fontWeight: 600, color: "#F1F5F9", minWidth: 56, textAlign: "right", fontFamily: MONO }}>{value}</span>
+    </div>
+  );
+}
+
+function ShareCard({ title, items, loading, empty = "No data in this period." }: { title: string; items?: ShareItem[]; loading: boolean; empty?: string }) {
+  return (
+    <Card title={title} loading={loading}>
+      {items?.length ? (
+        items.map((item, i) => (
+          <MetricRow key={item.label} label={item.label} value={`${item.value}%`} pct={item.value} color="#2563EB" index={i} />
+        ))
+      ) : (
+        <EmptyNote text={empty} />
+      )}
+    </Card>
+  );
+}
+
+function LatencyTable({ rows, compact = false }: { rows: LatencyRow[]; compact?: boolean }) {
+  const head = { fontSize: 11, color: "#64748B", fontWeight: 600, textTransform: "uppercase" as const, letterSpacing: "0.05em" };
+  const cols = compact ? "1fr 64px 64px" : "1fr 72px 72px 72px 64px";
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 12, paddingBottom: 8, borderBottom: "1px solid #1E293B" }}>
+        <span style={head}>{compact ? "Dependency" : "Endpoint"}</span>
+        {!compact ? <span style={{ ...head, textAlign: "right" }}>Calls</span> : null}
+        <span style={{ ...head, textAlign: "right" }}>p50</span>
+        <span style={{ ...head, textAlign: "right" }}>p95</span>
+        {!compact ? <span style={{ ...head, textAlign: "right" }}>Fail</span> : null}
+      </div>
+      {rows.map((row) => (
+        <div key={row.name} style={{ display: "grid", gridTemplateColumns: cols, gap: 12, padding: "9px 0", borderBottom: "1px solid #1E293B", fontSize: 13, fontFamily: MONO, alignItems: "center" }}>
+          <span style={{ color: "#CBD5E1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.name}</span>
+          {!compact ? <span style={{ color: "#94A3B8", textAlign: "right" }}>{row.count.toLocaleString()}</span> : null}
+          <span style={{ color: "#F1F5F9", textAlign: "right" }}>{fmtMs(row.p50_ms)}</span>
+          <span style={{ color: row.p95_ms > 1000 ? "#F59E0B" : "#F1F5F9", textAlign: "right", fontWeight: 600 }}>{fmtMs(row.p95_ms)}</span>
+          {!compact ? <span style={{ color: row.failure_pct > 1 ? "#EF4444" : "#64748B", textAlign: "right" }}>{row.failure_pct}%</span> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SecretForm({ draft, onDraft, onSubmit, rejected }: { draft: string; onDraft: (v: string) => void; onSubmit: () => void; rejected: boolean }) {
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
+      style={{ maxWidth: 420, margin: "64px auto", display: "flex", flexDirection: "column", gap: 12 }}
+    >
+      <label htmlFor="admin-secret" style={{ fontSize: 13, fontWeight: 600, color: "#CBD5E1" }}>
+        Dashboard key
+      </label>
+      <input
+        id="admin-secret"
+        type="password"
+        autoComplete="current-password"
+        value={draft}
+        onChange={(e) => onDraft(e.target.value)}
+        autoFocus
+        style={{ padding: "12px 14px", borderRadius: 8, border: `1px solid ${rejected ? "#EF4444" : "#334155"}`, background: "#0F172A", color: "#F1F5F9", fontSize: 14, fontFamily: MONO }}
+      />
+      {rejected ? <span style={{ fontSize: 12, color: "#FCA5A5" }}>That key didn&apos;t work. It is the ADMIN_SECRET app setting.</span> : null}
+      <button type="submit" style={{ padding: "11px 14px", borderRadius: 8, border: "none", background: "#2563EB", color: "white", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
+        Open dashboard
+      </button>
+      <span style={{ fontSize: 11, color: "#64748B" }}>Saved in this browser only.</span>
+    </form>
+  );
+}
+
 // --- Status Dot ---
 function StatusDot({ active }: { active: boolean }) {
   return (
@@ -461,7 +673,8 @@ async function fetchJson<T>(path: string, secret: string, range?: string): Promi
     cache: "no-store",
   });
 
-  if (response.status === 401 || response.status === 403) {
+  // The admin API answers 404 to a missing or wrong secret, like any unknown path.
+  if (response.status === 401 || response.status === 403 || response.status === 404) {
     const error = new Error("forbidden");
     (error as Error & { status?: number }).status = response.status;
     throw error;
@@ -484,8 +697,36 @@ export default function AdminDashboard() {
   const [trends, setTrends] = useState<TrendsResponse>(emptyTrends());
   const [breakdowns, setBreakdowns] = useState<BreakdownResponse>(emptyBreakdowns());
   const [recent, setRecent] = useState<RecentItem[]>([]);
-  const searchParams = useSearchParams();
-  const secret = searchParams.get("secret") || "";
+  const [performance, setPerformance] = useState<PerformanceResponse | null>(null);
+  const [latency, setLatency] = useState<LatencyResponse | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [secretDraft, setSecretDraft] = useState("");
+
+  // The secret lives in localStorage, never in the address bar. A one-off
+  // ?secret= link is accepted, stored, and stripped from the URL.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const fromUrl = url.searchParams.get("secret");
+    if (fromUrl) {
+      try { localStorage.setItem(SECRET_KEY, fromUrl); } catch {}
+      url.searchParams.delete("secret");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    let stored = fromUrl || "";
+    if (!stored) {
+      try { stored = localStorage.getItem(SECRET_KEY) || ""; } catch {}
+    }
+    setSecret(stored);
+  }, []);
+
+  function saveSecret(value: string) {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    try { localStorage.setItem(SECRET_KEY, trimmed); } catch {}
+    setAuthError(null);
+    setSecret(trimmed);
+    setSecretDraft("");
+  }
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -501,9 +742,10 @@ export default function AdminDashboard() {
         setError("NEXT_PUBLIC_API_URL is not configured.");
         return;
       }
+      if (secret === null) return; // not read from storage yet
       if (!secret) {
         setLoading(false);
-        setAuthError(403);
+        setAuthError(0);
         return;
       }
 
@@ -512,14 +754,18 @@ export default function AdminDashboard() {
       setAuthError(null);
 
       try {
-        const [kpiData, trendData, breakdownData, recentData] = await Promise.all([
+        const [kpiData, trendData, breakdownData, recentData, performanceData, latencyData] = await Promise.all([
           fetchJson<KpisResponse>("/api/admin/kpis", secret, timeRange),
           fetchJson<TrendsResponse>("/api/admin/trends", secret, timeRange),
           fetchJson<BreakdownResponse>("/api/admin/breakdowns", secret, timeRange),
           fetchJson<{ items: RecentItem[] }>("/api/admin/recent", secret),
+          fetchJson<PerformanceResponse>("/api/admin/performance", secret, timeRange),
+          fetchJson<LatencyResponse>("/api/admin/latency", secret, timeRange),
         ]);
 
         if (cancelled) return;
+        setPerformance(performanceData);
+        setLatency(latencyData);
         setKpis(kpiData);
         setTrends(trendData);
         setBreakdowns(breakdownData);
@@ -527,7 +773,8 @@ export default function AdminDashboard() {
       } catch (err) {
         if (cancelled) return;
         const status = (err as Error & { status?: number }).status;
-        if (status === 401 || status === 403) {
+        if (status === 401 || status === 403 || status === 404) {
+          try { localStorage.removeItem(SECRET_KEY); } catch {}
           setAuthError(status);
         } else {
           setError("Dashboard data could not be loaded.");
@@ -552,13 +799,13 @@ export default function AdminDashboard() {
     }));
   }, [breakdowns.account_categories]);
 
-  const content = authError ? (
-    <Card title="Access denied" style={{ marginTop: 24 }}>
-      <div style={{ fontSize: 14, color: "#CBD5E1", lineHeight: 1.7 }}>
-        The admin API rejected this request with {authError}. Open the page with a valid secret, for example:
-        <div style={{ marginTop: 10, color: "#60A5FA", fontFamily: "'JetBrains Mono', monospace" }}>/admin?secret=your-admin-secret</div>
-      </div>
-    </Card>
+  const content = authError !== null ? (
+    <SecretForm
+      draft={secretDraft}
+      onDraft={setSecretDraft}
+      onSubmit={() => saveSecret(secretDraft)}
+      rejected={authError !== 0}
+    />
   ) : error ? (
     <Card title="Dashboard error" style={{ marginTop: 24 }}>
       <div style={{ fontSize: 14, color: "#CBD5E1", lineHeight: 1.7 }}>{error}</div>
@@ -577,7 +824,14 @@ export default function AdminDashboard() {
         <KpiCard label="Analyses" value={kpis.analyses.current} prev={kpis.analyses.previous} period={kpis.analyses.period} sparkData={trends.analyses.current} color="#2563EB" delay={0} loading={loading} />
         <KpiCard label="Page Views" value={kpis.page_views.current} prev={kpis.page_views.previous} period={kpis.page_views.period} sparkData={trends.page_views.current} color="#8B5CF6" delay={0.05} loading={loading} />
         <KpiCard label="Unique Users" value={kpis.unique_users.current} prev={kpis.unique_users.previous} period={kpis.unique_users.period} sparkData={trends.page_views.current} color="#22C55E" delay={0.1} loading={loading} />
-        <KpiCard label="AI Classifications" value={kpis.ai_classifications.current} prev={kpis.ai_classifications.previous} period={kpis.ai_classifications.period} sparkData={trends.analyses.current} color="#F59E0B" delay={0.15} loading={loading} />
+        <StatCard
+          label="Analysis errors"
+          value={performance?.analysis.error_rate != null ? `${performance.analysis.error_rate}%` : "—"}
+          sub={`${performance?.analysis.errors ?? 0} failed of ${(performance?.analysis.runs ?? 0) + (performance?.analysis.errors ?? 0)} attempts`}
+          tone={(performance?.analysis.error_rate ?? 0) > 5 ? "#EF4444" : "#22C55E"}
+          delay={0.15}
+          loading={loading}
+        />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }} className="admin-grid-2">
@@ -589,6 +843,79 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
+      <SectionLabel title="Page speed" note="Real visitors · 75th percentile · Core Web Vitals" />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 16, marginBottom: 16 }} className="admin-grid-5">
+        {VITAL_LABELS.map((v, i) => (
+          <VitalTile key={v.key} label={v.label} hint={v.hint} unit={v.unit} stat={performance?.vitals[v.key]} delay={0.05 * i} loading={loading} />
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }} className="admin-grid-2">
+        <Card title="Slowest pages · LCP p75" loading={loading}>
+          {performance?.slowest_pages.length ? (
+            performance.slowest_pages.map((p, i, arr) => (
+              <MetricRow key={p.path} label={p.path} value={fmtMs(p.lcp_p75)} sub={`${p.samples} visits`} pct={(p.lcp_p75 / (arr[0].lcp_p75 || 1)) * 100} color={p.lcp_p75 > 4000 ? "#EF4444" : p.lcp_p75 > 2500 ? "#F59E0B" : "#22C55E"} index={i} />
+            ))
+          ) : (
+            <EmptyNote text="Needs at least 3 visits per page with speed data." />
+          )}
+        </Card>
+        <Card title="Analysis run time" loading={loading}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 16 }}>
+            <BigNumber value={fmtMs(performance?.analysis.parse_ms_p50)} label="Median" />
+            <BigNumber value={fmtMs(performance?.analysis.parse_ms_p95)} label="p95" />
+            <BigNumber value={fmtBytes(performance?.analysis.avg_bytes)} label="Avg upload" />
+            <BigNumber value={fmtBytes(performance?.analysis.max_bytes)} label="Largest" />
+          </div>
+          <div style={{ fontSize: 11, color: "#64748B", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Failures by reason</div>
+          {performance?.analysis.error_reasons?.length ? (
+            performance.analysis.error_reasons.map((e, i, arr) => (
+              <MetricRow key={`${e.stage}-${e.reason}`} label={`${e.stage} · ${e.reason}`} value={String(e.count)} pct={(e.count / (arr[0].count || 1)) * 100} color="#EF4444" index={i} />
+            ))
+          ) : (
+            <EmptyNote text="No failed analyses in this period." />
+          )}
+        </Card>
+      </div>
+
+      <SectionLabel title="API latency" note="Application Insights · excludes health pings and 404 probes" />
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, marginBottom: 24 }} className="admin-grid-2">
+        <Card title="Endpoints" loading={loading}>
+          {latency?.available && latency.endpoints?.length ? (
+            <LatencyTable rows={latency.endpoints} />
+          ) : (
+            <EmptyNote text={latency && !latency.available ? `Latency unavailable: ${latency.reason || "not configured"}.` : "No API traffic in this period."} />
+          )}
+        </Card>
+        <Card title="Database and event p95" loading={loading}>
+          {latency?.available && latency.dependencies?.length ? <LatencyTable rows={latency.dependencies} compact /> : <EmptyNote text="No dependency data." />}
+          {latency?.available && (latency.event_latency_trend?.length ?? 0) > 1 ? (
+            <div style={{ marginTop: 16 }}>
+              <div style={{ fontSize: 11, color: "#64748B", marginBottom: 6 }}>POST /api/analytics/event · p95 over time</div>
+              <Sparkline
+                data={(latency.event_latency_trend || []).map((p) => ({ date: p.date, label: "", value: p.p95_ms }))}
+                width={300}
+                height={56}
+                color="#8B5CF6"
+              />
+            </div>
+          ) : null}
+        </Card>
+      </div>
+
+      <SectionLabel title="Audience" note="Devices from user agents · regions from browser time zone" />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }} className="admin-grid-4">
+        <ShareCard title="Devices" items={breakdowns.audience?.devices} loading={loading} />
+        <ShareCard title="Browsers" items={breakdowns.audience?.browsers} loading={loading} />
+        <ShareCard title="Operating systems" items={breakdowns.audience?.operating_systems} loading={loading} />
+        <ShareCard
+          title="Regions"
+          items={breakdowns.audience?.regions}
+          loading={loading}
+          empty="Collected from new visits onward."
+        />
+      </div>
+
+      <SectionLabel title="Content and results" />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 24 }} className="admin-grid-3">
         <Card title="Export Format Split" delay={0.3} loading={loading}>
           <MiniBarChart data={breakdowns.export_formats} height={110} />
@@ -646,7 +973,7 @@ export default function AdminDashboard() {
                 key={a.id || i}
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "90px 1fr 1fr 60px 50px",
+                  gridTemplateColumns: "90px 1fr 1fr 60px 64px",
                   gap: 12,
                   padding: "10px 0",
                   borderBottom: "1px solid #1E293B",
@@ -675,12 +1002,8 @@ export default function AdminDashboard() {
                 >
                   {String(a.metadata.export_format || "—").toUpperCase()}
                 </span>
-                <span style={{ textAlign: "center" }}>
-                  {a.metadata.ai_used ? (
-                    <span style={{ fontSize: 11, padding: "2px 6px", borderRadius: 4, background: "#1C2D1E", color: "#22C55E", fontWeight: 600 }}>AI</span>
-                  ) : (
-                    <span style={{ fontSize: 11, color: "#475569" }}>—</span>
-                  )}
+                <span style={{ textAlign: "right", fontSize: 11, color: "#94A3B8", fontFamily: MONO }}>
+                  {a.metadata.parse_ms != null ? fmtMs(a.metadata.parse_ms) : "—"}
                 </span>
               </div>
             ))}
@@ -738,6 +1061,7 @@ export default function AdminDashboard() {
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
 
         @media (max-width: 1200px) {
+          .admin-grid-5 { grid-template-columns: repeat(3, 1fr) !important; }
           .admin-grid-4 { grid-template-columns: repeat(2, 1fr) !important; }
           .admin-grid-3 { grid-template-columns: 1fr !important; }
           .admin-grid-bottom { grid-template-columns: 1fr !important; }
@@ -748,6 +1072,7 @@ export default function AdminDashboard() {
         }
 
         @media (max-width: 720px) {
+          .admin-grid-5 { grid-template-columns: repeat(2, 1fr) !important; }
           .admin-grid-4 { grid-template-columns: 1fr !important; }
         }
       `}</style>
@@ -838,7 +1163,7 @@ export default function AdminDashboard() {
           }}
         >
           <span>Unfollowr Admin Dashboard</span>
-          <span>Data refreshes every 60s · PostgreSQL-backed</span>
+          <span>Data refreshes every 60s · Postgres + Application Insights</span>
         </div>
       </main>
     </div>
