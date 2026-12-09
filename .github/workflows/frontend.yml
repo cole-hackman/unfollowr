@@ -1,0 +1,77 @@
+name: frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ["next/**", ".github/workflows/frontend.yml"]
+  pull_request:
+    paths: ["next/**", ".github/workflows/frontend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: https://api.unfollowr.app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: next/package-lock.json
+
+      - name: Build static export
+        working-directory: next
+        run: |
+          npm ci
+          npm run build
+          test -f out/index.html
+          test -f out/staticwebapp.config.json
+          grep -rq "https://api.unfollowr.app" out/_next/static/chunks/
+          ! grep -rq "onrender.com" out/
+
+      - name: Azure login
+        if: github.event_name != 'pull_request'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Fetch SWA deployment token
+        if: github.event_name != 'pull_request'
+        id: swa
+        run: |
+          token=$(az staticwebapp secrets list -n unfollowr-web -g rg-unfollowr --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Static Web Apps
+        if: github.event_name != 'pull_request'
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: next/out
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Smoke test
+        if: github.event_name != 'pull_request'
+        run: |
+          for u in https://www.unfollowr.app/ https://unfollowr.app/; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$u")
+            echo "$u $code"; test "$code" = 200
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://www.unfollowr.app/not-a-real-page)
+          echo "404 check $code"; test "$code" = 404
