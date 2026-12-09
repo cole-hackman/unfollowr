@@ -81,6 +81,18 @@ def test_admin_latency_with_secret_degrades_without_insights():
     assert r.get_json()["available"] is False
 
 
+def test_all_time_range_is_accepted():
+    from lib.postgres_analytics import parse_range
+
+    period = parse_range("all")
+    assert period["label"] == "all time"
+    assert period["bucket"] == "week"
+    # No previous period to compare against.
+    assert period["previous_start"] == period["previous_end"]
+    r = client.get("/api/admin/latency?range=all", headers={"Authorization": "Bearer test-secret"})
+    assert r.status_code == 200
+
+
 def test_event_metadata_is_sanitized():
     from lib.admin_metrics import sanitize_event_metadata
 

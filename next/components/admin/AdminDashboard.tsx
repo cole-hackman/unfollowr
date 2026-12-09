@@ -270,7 +270,8 @@ function TrendChart({ current, previous, width = "100%", height = 160, color = "
   const svgRef = useRef<HTMLDivElement | null>(null);
   const [svgWidth, setSvgWidth] = useState(400);
   const safeCurrent = current.length ? current : [{ date: "", label: "", value: 0 }, { date: "", label: "", value: 0 }];
-  const safePrevious = previous.length ? previous : safeCurrent;
+  const hasPrevious = previous.length > 0;
+  const safePrevious = hasPrevious ? previous : safeCurrent;
 
   useEffect(() => {
     const el = svgRef.current;
@@ -298,7 +299,7 @@ function TrendChart({ current, previous, width = "100%", height = 160, color = "
       .join(" ");
   };
 
-  const labelStep = safeCurrent.length <= 7 ? 1 : safeCurrent.length <= 24 ? 6 : 7;
+  const labelStep = safeCurrent.length <= 7 ? 1 : safeCurrent.length <= 24 ? 6 : Math.max(7, Math.ceil(safeCurrent.length / 7));
   const labels = safeCurrent.filter((_, i) => i % labelStep === 0).map((d) => d.label);
 
   return (
@@ -308,14 +309,16 @@ function TrendChart({ current, previous, width = "100%", height = 160, color = "
           <span style={{ width: 8, height: 8, borderRadius: "50%", background: color, display: "inline-block" }} />
           current period
         </span>
-        <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: prevColor, display: "inline-block" }} />
-          prev period
-        </span>
+        {hasPrevious ? (
+          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <span style={{ width: 8, height: 8, borderRadius: "50%", background: prevColor, display: "inline-block" }} />
+            prev period
+          </span>
+        ) : null}
       </div>
       <div ref={svgRef}>
         <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} preserveAspectRatio="none">
-          <polyline points={drawLine(safePrevious, svgWidth, height)} fill="none" stroke={prevColor} strokeWidth="1.5" strokeDasharray="4 3" opacity="0.5" />
+          {hasPrevious ? <polyline points={drawLine(safePrevious, svgWidth, height)} fill="none" stroke={prevColor} strokeWidth="1.5" strokeDasharray="4 3" opacity="0.5" /> : null}
           <polyline points={drawLine(safeCurrent, svgWidth, height)} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
@@ -689,8 +692,11 @@ async function fetchJson<T>(path: string, secret: string, range?: string): Promi
 
 export default function AdminDashboard() {
   const [timeRange, setTimeRange] = useState("7d");
-  const [now, setNow] = useState(new Date());
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const loadedKey = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<number | null>(null);
   const [kpis, setKpis] = useState<KpisResponse>(emptyKpis());
@@ -729,11 +735,6 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
 
     async function load() {
@@ -749,7 +750,12 @@ export default function AdminDashboard() {
         return;
       }
 
-      setLoading(true);
+      // A manual refresh keeps the current numbers on screen; only a new
+      // key or range shows the loading skeleton.
+      const key = `${secret}|${timeRange}`;
+      const soft = loadedKey.current === key;
+      if (soft) setRefreshing(true);
+      else setLoading(true);
       setError(null);
       setAuthError(null);
 
@@ -770,6 +776,8 @@ export default function AdminDashboard() {
         setTrends(trendData);
         setBreakdowns(breakdownData);
         setRecent(recentData.items || []);
+        loadedKey.current = key;
+        setUpdatedAt(new Date());
       } catch (err) {
         if (cancelled) return;
         const status = (err as Error & { status?: number }).status;
@@ -780,17 +788,18 @@ export default function AdminDashboard() {
           setError("Dashboard data could not be loaded.");
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     }
 
     load();
-    const refresh = setInterval(load, 60000);
     return () => {
       cancelled = true;
-      clearInterval(refresh);
     };
-  }, [secret, timeRange]);
+  }, [secret, timeRange, reloadToken]);
 
   const accountCategories = useMemo(() => {
     return breakdowns.account_categories.map((item) => ({
@@ -877,7 +886,7 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <SectionLabel title="API latency" note="Application Insights · excludes health pings and 404 probes" />
+      <SectionLabel title="API latency" note={`Application Insights · excludes health pings and 404 probes${timeRange === "all" ? " · last 30 days (telemetry retention)" : ""}`} />
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, marginBottom: 24 }} className="admin-grid-2">
         <Card title="Endpoints" loading={loading}>
           {latency?.available && latency.endpoints?.length ? (
@@ -1046,6 +1055,9 @@ export default function AdminDashboard() {
           from { opacity: 0; transform: translateY(12px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes admin-spin {
+          to { transform: rotate(360deg); }
+        }
         @keyframes pulse {
           0%, 100% { opacity: 1; }
           50% { opacity: 0.5; }
@@ -1116,15 +1128,34 @@ export default function AdminDashboard() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#94A3B8" }}>
-            <StatusDot active={!loading} />
-            <span>{loading ? "Loading" : "Live"}</span>
+          <div style={{ fontSize: 12, color: "#64748B", fontFamily: "'JetBrains Mono', monospace" }}>
+            {loading ? "Loading…" : updatedAt ? `Updated ${updatedAt.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" })}` : ""}
           </div>
-          <div style={{ fontSize: 13, color: "#94A3B8", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>
-            {now.toLocaleTimeString("en-US", { hour12: false })}
-          </div>
+          <button
+            onClick={() => setReloadToken((n) => n + 1)}
+            disabled={loading || refreshing || !secret}
+            aria-label="Refresh data"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 12px",
+              border: "1px solid #1E293B",
+              borderRadius: 8,
+              background: "transparent",
+              color: "#94A3B8",
+              fontSize: 12,
+              fontWeight: 600,
+              fontFamily: "'DM Sans', sans-serif",
+              cursor: loading || refreshing ? "default" : "pointer",
+              opacity: !secret ? 0.4 : 1,
+            }}
+          >
+            <span style={{ display: "inline-block", animation: refreshing ? "admin-spin 0.8s linear infinite" : "none" }}>↻</span>
+            {refreshing ? "Refreshing" : "Refresh"}
+          </button>
           <div style={{ display: "flex", background: "#1E293B", borderRadius: 8, overflow: "hidden" }}>
-            {["24h", "7d", "28d"].map((r) => (
+            {["24h", "7d", "28d", "all"].map((r) => (
               <button
                 key={r}
                 onClick={() => setTimeRange(r)}
@@ -1140,7 +1171,7 @@ export default function AdminDashboard() {
                   transition: "all 0.2s",
                 }}
               >
-                {r}
+                {r === "all" ? "All" : r}
               </button>
             ))}
           </div>
@@ -1163,7 +1194,7 @@ export default function AdminDashboard() {
           }}
         >
           <span>Unfollowr Admin Dashboard</span>
-          <span>Data refreshes every 60s · Postgres + Application Insights</span>
+          <span>Postgres + Application Insights</span>
         </div>
       </main>
     </div>
