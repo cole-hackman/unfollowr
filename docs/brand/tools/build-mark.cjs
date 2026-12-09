@@ -23,11 +23,11 @@ const { ORANGE, ORANGE_DEEP, INK, WHITE, PAPER, NIGHT } = COLORS;
 // Largest scale (px per unit) at which every rounded cap of the mark stays
 // inside a circle of the given radius centred on the canvas centre.
 function maskableScale(spec, canvas, radius) {
-  const c = VB / 2, r = T / 2;
+  const c = VB / 2;
   let far = 0;
   for (const p of pieces(spec)) {
-    for (const cx of [p.x + r, p.x + p.w - r]) {
-      const cy = p.y + r;
+    const r = Math.min(p.w, p.h) / 2;
+    for (const cx of [p.x + r, p.x + p.w - r]) for (const cy of [p.y + r, p.y + p.h - r]) {
       far = Math.max(far, Math.hypot(cx - c, cy - c) + r);
     }
   }
