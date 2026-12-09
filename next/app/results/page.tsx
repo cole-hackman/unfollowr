@@ -17,9 +17,14 @@ import {
   Heart,
   TrendingUp,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+import { KEEP_KEY, MARKED_KEY, formatFollowedAt, loadSet, updateSet } from "@/lib/savedLists";
 
-type Item = { username: string; score?: number; tags?: string[]; customTags?: string[]; unfollowed?: boolean };
+const PAGE_SIZE = 50;
+
+type Item = { username: string; followedAt?: number; score?: number; tags?: string[]; customTags?: string[]; unfollowed?: boolean };
 
 type TabKey = "don't follow back" | "fans" | "mutuals";
 
@@ -28,12 +33,13 @@ function readStableCounts(): { following: number; followers: number; nonfollower
     const sraw = sessionStorage.getItem("unfollowr-stats");
     const raw = sessionStorage.getItem("unfollowr-items");
     const rraw = sessionStorage.getItem("unfollowr-items-reverse");
+    const mraw = sessionStorage.getItem("unfollowr-items-mutuals");
     const stats = sraw ? JSON.parse(sraw) : { followers: 0, following: 0 };
     const following = stats.following ?? 0;
     const followers = stats.followers ?? 0;
     const nonfollowers = raw ? (JSON.parse(raw) as Item[]).length : 0;
     const fans = rraw ? (JSON.parse(rraw) as Item[]).length : 0;
-    const mutuals = Math.max(following - nonfollowers, 0);
+    const mutuals = mraw ? (JSON.parse(mraw) as Item[]).length : Math.max(following - nonfollowers, 0);
     return { following, followers, nonfollowers, fans, mutuals };
   } catch {
     return { following: 0, followers: 0, nonfollowers: 0, fans: 0, mutuals: 0 };
@@ -54,6 +60,10 @@ export default function ResultsPage() {
   });
   const [stableCounts, setStableCounts] = useState(() => ({ following: 0, followers: 0, nonfollowers: 0, fans: 0, mutuals: 0 }));
   const [hideUnfollowed, setHideUnfollowed] = useState(false);
+  const [hideKept, setHideKept] = useState(true);
+  const [marked, setMarked] = useState<Set<string>>(() => new Set());
+  const [keep, setKeep] = useState<Set<string>>(() => new Set());
+  const [page, setPage] = useState(0);
   const [confirm, setConfirm] = useState<{ open: boolean; usernames: string[] }>({ open: false, usernames: [] });
   const [toast, setToast] = useState<{ show: boolean; count: number; usernames: string[]; timer?: number }>({ show: false, count: 0, usernames: [] });
 
@@ -75,7 +85,11 @@ export default function ResultsPage() {
   }, []);
 
   useEffect(() => { try { localStorage.setItem("unfollowr-view", view); } catch {} }, [view]);
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMarked(loadSet(MARKED_KEY));
+    setKeep(loadSet(KEEP_KEY));
+    setMounted(true);
+  }, []);
 
   // When tab changes, load the correct list from sessionStorage
   useEffect(() => {
@@ -87,7 +101,8 @@ export default function ResultsPage() {
         const rraw = sessionStorage.getItem("unfollowr-items-reverse");
         setItems(rraw ? JSON.parse(rraw) : []);
       } else {
-        setItems([]);
+        const mraw = sessionStorage.getItem("unfollowr-items-mutuals");
+        setItems(mraw ? JSON.parse(mraw) : []);
       }
     } catch {}
   }, [activeTab]);
@@ -130,14 +145,25 @@ export default function ResultsPage() {
     if (query) {
       f = f.filter(i => i.username.toLowerCase().includes(query.toLowerCase()));
     }
-    if (hideUnfollowed) {
-      f = f.filter(i => !i.unfollowed);
+    if (activeTab === "don't follow back") {
+      if (hideUnfollowed) f = f.filter(i => !marked.has(i.username));
+      if (hideKept) f = f.filter(i => !keep.has(i.username));
     }
     return f;
-  }, [items, alpha, query, hideUnfollowed]);
+  }, [items, alpha, query, hideUnfollowed, hideKept, marked, keep, activeTab]);
+
+  // Back to the first page whenever the list being paged changes.
+  useEffect(() => { setPage(0); }, [alpha, query, hideUnfollowed, hideKept, activeTab]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const paged = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const keptInList = useMemo(() => items.filter(i => keep.has(i.username)).length, [items, keep]);
+
+  function toggleKeep(username: string) {
+    setKeep(k => updateSet(KEEP_KEY, k, [username], !k.has(username)));
+  }
 
   const selectedCount = Object.values(selected).filter(Boolean).length;
-  const processedCount = useMemo(() => items.filter(i => i.unfollowed).length, [items]);
 
   const gridCols =
     view === "list" ? "grid-cols-1" :
@@ -193,8 +219,7 @@ export default function ResultsPage() {
   }
 
   function applyMark(usernames: string[]) {
-    const setNames = new Set(usernames);
-    setItems(prev => prev.map(i => setNames.has(i.username) ? { ...i, unfollowed: true } : i));
+    setMarked(m => updateSet(MARKED_KEY, m, usernames, true));
     if (toast.timer) window.clearTimeout(toast.timer);
     const timer = window.setTimeout(() => setToast({ show: false, count: 0, usernames: [] }), 10000);
     setToast({ show: true, count: usernames.length, usernames, timer });
@@ -202,8 +227,8 @@ export default function ResultsPage() {
 
   function undoToast() {
     if (!toast.show) return;
-    const setNames = new Set(toast.usernames);
-    setItems(prev => prev.map(i => setNames.has(i.username) ? { ...i, unfollowed: false } : i));
+    const undone = toast.usernames;
+    setMarked(m => updateSet(MARKED_KEY, m, undone, false));
     if (toast.timer) window.clearTimeout(toast.timer);
     setToast({ show: false, count: 0, usernames: [] });
   }
@@ -350,6 +375,17 @@ export default function ResultsPage() {
               Hide unfollowed
             </label>
           )}
+          {activeTab === "don't follow back" && (
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[color:var(--text-muted)]">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-[color:var(--border)] text-[color:var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--primary-soft)]"
+                checked={hideKept}
+                onChange={(e) => setHideKept(e.target.checked)}
+              />
+              Hide kept{keptInList > 0 ? ` (${keptInList})` : ""}
+            </label>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <div className="inline-flex rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] p-1.5">
@@ -375,19 +411,8 @@ export default function ResultsPage() {
         </div>
       </div>
 
-      {activeTab === "mutuals" ? (
-        <section className="mt-6 flex flex-col items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] px-6 py-10 text-center">
-          <div className="mb-2 text-sm font-medium uppercase tracking-wide text-[color:var(--text-faint)]">
-            Nothing to list
-          </div>
-          <p className="max-w-md text-sm text-[color:var(--text-muted)] leading-relaxed">
-            Instagram&apos;s export doesn&apos;t include a detailed mutuals list — it only gives us followers and
-            following. We show the total mutuals count in the stats above, but there isn&apos;t a per-account
-            mutuals view available from the data Instagram provides.
-          </p>
-        </section>
-      ) : (
-        <>
+      {/* List */}
+      <>
           <AlphaChips active={alpha} onChange={setAlpha} />
 
           {/* List/grid cards (1/2/3 columns) */}
@@ -414,16 +439,53 @@ export default function ResultsPage() {
                   }
                 />
               ) : (
-                filtered.map((i) => (
-                  <UserCard
-                    key={i.username}
-                    username={i.username}
-                    selected={!!selected[i.username]}
-                    onToggle={(v)=>toggle(i.username, v)}
-                  />
-                ))
+                paged.map((i) => {
+                  const date = formatFollowedAt(i.followedAt);
+                  const onNonFollowers = activeTab === "don't follow back";
+                  return (
+                    <UserCard
+                      key={i.username}
+                      username={i.username}
+                      detail={date ? `${activeTab === "fans" ? "Followed you" : "Followed"} ${date}` : undefined}
+                      unfollowed={onNonFollowers && marked.has(i.username)}
+                      kept={onNonFollowers ? keep.has(i.username) : undefined}
+                      onToggleKeep={onNonFollowers ? () => toggleKeep(i.username) : undefined}
+                      selected={!!selected[i.username]}
+                      onToggle={(v)=>toggle(i.username, v)}
+                    />
+                  );
+                })
               )}
             </div>
+          )}
+
+          {pageCount > 1 && (
+            <nav aria-label="Pages" className="mt-5 flex items-center justify-between gap-3 text-sm text-[color:var(--text-muted)]">
+              <span>
+                {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage === 0}
+                  onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}
+                  iconLeft={<ChevronLeft size={16} aria-hidden />}
+                >
+                  Previous
+                </Button>
+                <span className="tabular-nums">{currentPage + 1} / {pageCount}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage >= pageCount - 1}
+                  onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}
+                >
+                  Next
+                  <ChevronRight size={16} aria-hidden className="ml-1" />
+                </Button>
+              </div>
+            </nav>
           )}
 
           <SelectionBar
@@ -438,8 +500,8 @@ export default function ResultsPage() {
             onOpenWaves={openSelectedInWaves}
             onMarkUnfollowed={activeTab === "don't follow back" ? markSelectedUnfollowed : () => {}}
           />
-        </>
-      )}
+
+      </>
 
       {null}
 
