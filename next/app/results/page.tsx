@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { KEEP_KEY, MARKED_KEY, formatFollowedAt, loadSet, updateSet } from "@/lib/savedLists";
 import { DIFF_KEY, clearSnapshot, type FollowerDiff } from "@/lib/snapshot";
+import { likelyPublic } from "@/lib/likelyPublic";
 import { DiffBanner } from "@/components/results/DiffBanner";
 
 const PAGE_SIZE = 50;
@@ -74,6 +75,8 @@ export default function ResultsPage() {
   const [stableCounts, setStableCounts] = useState(() => ({ following: 0, followers: 0, nonfollowers: 0, fans: 0, mutuals: 0 }));
   const [hideUnfollowed, setHideUnfollowed] = useState(false);
   const [hideKept, setHideKept] = useState(true);
+  const [likelyOnly, setLikelyOnly] = useState(false);
+  const [bulkKept, setBulkKept] = useState<string[]>([]);
   const [marked, setMarked] = useState<Set<string>>(() => new Set());
   const [keep, setKeep] = useState<Set<string>>(() => new Set());
   const [page, setPage] = useState(0);
@@ -181,7 +184,7 @@ export default function ResultsPage() {
     } catch {}
   }, [alpha, view, query, activeTab]);
 
-  const filtered = useMemo(() => {
+  const baseFiltered = useMemo(() => {
     let f = items;
     if (alpha !== "All") {
       f = f.filter(i => (i.username[0] || "").toUpperCase() === alpha);
@@ -196,8 +199,29 @@ export default function ResultsPage() {
     return f;
   }, [items, alpha, query, hideUnfollowed, hideKept, marked, keep, activeTab]);
 
+  // Creators, artists and brands, guessed from usernames; offered for one-tap keeping.
+  const likely = useMemo(
+    () => (activeTab === "don't follow back" ? baseFiltered.filter(i => likelyPublic(i.username)) : []),
+    [baseFiltered, activeTab],
+  );
+  const filtered = likelyOnly && activeTab === "don't follow back" ? likely : baseFiltered;
+
+  function keepAllLikely() {
+    const names = likely.map(i => i.username).filter(u => !keep.has(u));
+    setKeep(k => updateSet(KEEP_KEY, k, names, true));
+    setBulkKept(names);
+    setLikelyOnly(false);
+  }
+
+  function undoBulkKeep() {
+    setKeep(k => updateSet(KEEP_KEY, k, bulkKept, false));
+    setBulkKept([]);
+  }
+
+  useEffect(() => { setBulkKept([]); }, [activeTab]);
+
   // Back to the first page whenever the list being paged changes.
-  useEffect(() => { setPage(0); }, [alpha, query, hideUnfollowed, hideKept, activeTab]);
+  useEffect(() => { setPage(0); }, [alpha, query, hideUnfollowed, hideKept, likelyOnly, activeTab]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const paged = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
@@ -451,6 +475,21 @@ export default function ResultsPage() {
               Hide kept{keptInList > 0 ? ` (${keptInList})` : ""}
             </label>
           )}
+          {activeTab === "don't follow back" && (likely.length > 0 || likelyOnly) && (
+            <button
+              type="button"
+              aria-pressed={likelyOnly}
+              onClick={() => setLikelyOnly(v => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--primary-soft)] ${
+                likelyOnly
+                  ? "border-[color:var(--primary)] bg-[color:var(--primary-soft)] text-[color:var(--primary)]"
+                  : "border-[color:var(--border)] text-[color:var(--text-muted)] hover:bg-[color:var(--surface-2)]"
+              }`}
+            >
+              <Sparkles size={14} aria-hidden />
+              Likely creators &amp; brands ({likely.length})
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <div className="inline-flex rounded-xl border border-[color:var(--border)] bg-[color:var(--surface)] p-1.5">
@@ -479,6 +518,23 @@ export default function ResultsPage() {
       {/* List */}
       <>
           <AlphaChips active={alpha} onChange={setAlpha} />
+
+          {activeTab === "don't follow back" && likelyOnly && likely.length > 0 && (
+            <div className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm sm:flex-row sm:items-center">
+              <p className="flex-1 text-[color:var(--text-muted)]">
+                <span className="font-medium text-[color:var(--text)]">{likely.length} look like creators, artists or brands</span>, judged by
+                username alone (&ldquo;dj&rdquo;, &ldquo;music&rdquo;, &ldquo;official&rdquo;&hellip;). Look them over, then keep them so they stop showing up here. Un-keep any one later with its bookmark.
+              </p>
+              <Button size="sm" onClick={keepAllLikely}>Keep all {likely.length}</Button>
+            </div>
+          )}
+
+          {bulkKept.length > 0 && (
+            <div role="status" className="mt-5 flex items-center gap-3 rounded-[14px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm text-[color:var(--text-muted)]">
+              <span className="flex-1">Kept {bulkKept.length} accounts. They&apos;re saved in this browser and hidden while &ldquo;Hide kept&rdquo; is on.</span>
+              <button type="button" onClick={undoBulkKeep} className="font-medium text-[color:var(--primary)] underline-offset-2 hover:underline">Undo</button>
+            </div>
+          )}
 
           {/* List/grid cards (1/2/3 columns) */}
           {(view === "list" || view === "grid2" || view === "grid3") && (
