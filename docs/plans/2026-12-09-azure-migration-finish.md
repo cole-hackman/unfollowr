@@ -78,7 +78,11 @@ the live site still passes the checks above.
 - Rotate the Neon `neondb_owner` password (it was in a transcript in
   September), then update `DATABASE_URL` on `unfollowr-api` in the same sitting.
 
-### 6. Decommission Render — approval gate, after 1–3
+### 6. Decommission Render — SUSPENDED 2026-12-09, deletion pending Cole
+
+Both services suspended in the dashboard; `*.onrender.com` returns 503
+`x-render-routing: suspend-by-user`. They had still been auto-deploying from
+`main` until then. Original steps kept below.
 
 Render came back on its own at the billing reset and now is the only rollback
 target. Keep it until the apex is fixed and CI has shipped once. Then: final
