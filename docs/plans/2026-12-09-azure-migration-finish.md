@@ -11,7 +11,7 @@ The move to Azure happened on 2026-09-23. DNS (name.com, `ns*.name.com`) shows:
 |---|---|---|---|
 | `www.unfollowr.app` | CNAME → `lemon-smoke-00821241e.2.azurestaticapps.net` | SWA `unfollowr-web` (Free, westus2) | **200**, valid cert to 2027-03-23, 404s correct |
 | `api.unfollowr.app` | CNAME → `unfollowr-api.azurewebsites.net` | App Service on `tracktoolkit-plan` B1 | **200/204**, valid cert to 2027-03-23 |
-| `unfollowr.app` (apex) | ANAME, flattened to `20.82.22.191` (SWA) | SWA, but **no custom domain bound** | **broken: TLS name mismatch** (serves `*.azurewebsites.net` cert) |
+| `unfollowr.app` (apex) | ANAME, flattened to `20.82.22.191` (SWA) | SWA, but **no custom domain bound** | broken on 2026-12-09 morning; **fixed same day** (see step 1) |
 | `unfollowr-frontend.onrender.com` / `-backend` | not referenced by DNS | Render, **resumed** after the free-tier reset | 200, idle duplicate of the site |
 
 Analytics are healthy: 8,517 `POST /api/analytics/event` in the last 30 days,
@@ -23,7 +23,11 @@ loose ends below, and Phase 6 (decommission Render).
 
 ## Remaining work, in order
 
-### 1. Fix the apex (`https://unfollowr.app`) — Cole + Claude
+### 1. Fix the apex (`https://unfollowr.app`) — DONE 2026-12-09
+
+Binding Ready 12:54 UTC; cert `CN=unfollowr.app` (GeoTrust, to 2027-06-09),
+200 with HSTS/CSP, 404s correct. TXT `@` = `_iao23ob39tsqksos6eigswz49h8jqbn`
+stays in place. Original steps kept below for the record.
 
 The SWA binding for `unfollowr.app` was created 2026-09-24 and is `Failed`
 ("unknown error"). An apex on SWA has to be validated with a TXT token, and
