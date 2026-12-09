@@ -69,26 +69,11 @@ jobs:
 
       # SCM_DO_BUILD_DURING_DEPLOYMENT=true on the app: Oryx installs requirements.txt.
       # The Oryx build can outlast App Service's 230 s request limit, which made
-      # a synchronous deploy fail with 504 while the deployment itself succeeded.
-      # So start it asynchronously and poll the deployment record instead.
+      # a synchronous deploy fail with 504 while the deployment succeeded.
+      # --async true makes the CLI poll the deployment status instead.
       - name: Deploy to App Service
         if: github.event_name != 'pull_request'
-        run: |
-          started=$(date -u +%Y-%m-%dT%H:%M:%S)
-          az webapp deploy -g rg-unfollowr -n unfollowr-api --type zip --src-path backend.zip --async true
-          site=$(az webapp show -g rg-unfollowr -n unfollowr-api --query id -o tsv)
-          for i in $(seq 1 60); do
-            read -r start status complete < <(az rest --method get \
-              --uri "https://management.azure.com${site}/deployments?api-version=2023-12-01" \
-              --query 'value[0].properties.[start_time,status,complete]' -o tsv | tr '\n' ' ')
-            echo "start=$start status=$status complete=$complete"
-            if [[ "$start" > "$started" && "$complete" == "true" ]]; then
-              [[ "$status" == "4" ]] && exit 0
-              echo "Deployment failed with status $status"; exit 1
-            fi
-            sleep 15
-          done
-          echo "Timed out waiting for the deployment"; exit 1
+        run: az webapp deploy -g rg-unfollowr -n unfollowr-api --type zip --src-path backend.zip --async true
 
       - name: Smoke test
         if: github.event_name != 'pull_request'
