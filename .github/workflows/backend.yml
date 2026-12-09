@@ -8,6 +8,7 @@ on:
       - analytics_api.py
       - "lib/**"
       - requirements.txt
+      - "tests/**"
       - .github/workflows/backend.yml
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - analytics_api.py
       - "lib/**"
       - requirements.txt
+      - "tests/**"
       - .github/workflows/backend.yml
   workflow_dispatch:
 
@@ -44,10 +46,14 @@ jobs:
           cp -r wsgi.py analytics_api.py lib requirements.txt pkg/
           find pkg -name __pycache__ -prune -exec rm -rf {} +
 
+      - name: Tests
+        run: |
+          pip install -q -r requirements.txt
+          python tests/test_wsgi.py
+
       - name: Import check
         working-directory: pkg
         run: |
-          pip install -q -r requirements.txt
           python -c "import wsgi; rules={r.rule for r in wsgi.app.url_map.iter_rules()}; assert '/api/analytics/event' in rules, rules; print(sorted(rules))"
 
       - name: Zip
