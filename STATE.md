@@ -11,11 +11,9 @@ worktree `../unfollowr-azure-finish`, not pushed). Full September history:
 
 ## Next
 
-1. Fix the apex `https://unfollowr.app` (TLS mismatch): re-request the SWA
-   binding with a TXT token, then Cole adds TXT `@` at name.com. Plan step 1.
-2. Push local `main` (10 commits of live Azure config exist only locally)
+1. Push local `main` (10 commits of live Azure config exist only locally)
    through a PR, after Cole approves a ship policy. Plan step 2.
-3. CI/CD with OIDC (plan step 3), then decommission Render (approval gate).
+2. CI/CD with OIDC (plan step 3), then decommission Render (approval gate).
 
 ## Decisions
 
@@ -29,8 +27,8 @@ Older decisions, equally binding: docs/decisions.md (7 entries)
 - No CI. Deploys are manual from this laptop.
 - name.com edits once deleted the `www` and apex records (2026-09-23).
   Screenshot the record list before every DNS change.
-- SWA binding for `unfollowr.app` is `Failed`. Deleting/re-adding it was
-  blocked for Claude by auto mode; Cole runs it or allows it.
+- Keep the TXT `@` record `_iao23ob39tsqksos6eigswz49h8jqbn` at name.com:
+  it validated the apex binding (Ready 2026-12-09) and may be needed again.
 - Render services came back after the free-tier reset and serve a duplicate
   site on `*.onrender.com`. They are the only rollback target; do not delete
   without approval.
