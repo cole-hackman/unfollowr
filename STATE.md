@@ -12,7 +12,8 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 ## Next
 
 1. Cole: set `ADMIN_SECRET`, rotate the Neon password (plan step 5).
-2. Decommission Render (approval gate, plan step 6).
+2. Decide whether to delete the suspended Render services permanently
+   (plan step 6). Suspended 2026-12-09; nothing depends on them.
 
 ## Decisions
 
@@ -29,9 +30,9 @@ Older decisions, equally binding: docs/decisions.md (7 entries)
   Screenshot the record list before every DNS change.
 - Keep the TXT `@` record `_iao23ob39tsqksos6eigswz49h8jqbn` at name.com:
   it validated the apex binding (Ready 2026-12-09) and may be needed again.
-- Render services came back after the free-tier reset and serve a duplicate
-  site on `*.onrender.com`. They are the only rollback target; do not delete
-  without approval.
+- Render services `unfollowr-backend` / `unfollowr-frontend` are **suspended**
+  (2026-12-09), not deleted. They still auto-deploy on commit if resumed.
+  Resume = rollback path: Render dashboard → service → Settings → Resume.
 - `tracktoolkit-plan` is shared with tracktoolkit. Never resize or restart it
   for Unfollowr's sake; never touch `rg-tracktoolkit` resources.
 - `ADMIN_SECRET` unset on `unfollowr-api` (admin KPIs 403). Neon password
