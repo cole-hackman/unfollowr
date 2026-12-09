@@ -15,9 +15,8 @@ Entra app `unfollowr-github-deploy`. Finish plan:
    invitation (GitHub login, expires 2026-12-16) to open `/admin`.
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
 3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Live 2026-12-09:
-   parser (#17), results fixes (#22), snapshot diff (#24), sent requests and
-   recent unfollows (#26). Next: TikTok/Threads, which need Cole's real
-   exports (open question 4 at the end of the plan).
+   #17, #22, #24, #26 (parser, results fixes, snapshot diff, extra lists).
+   Next: TikTok/Threads, blocked on Cole's real exports (plan question 4).
 
 ## Decisions
 
