@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { motion } from "framer-motion";
 import { Upload, FileText, X, Sparkles } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import { analyze, parseInstagram, readExportFiles } from "@/lib/parse/instagram";
 
 type Props = {
   onFilesReady: (files: File[]) => void;
@@ -20,6 +21,7 @@ export function UploadCard({ onFilesReady }: Props) {
   const [eta, setEta] = useState<number | null>(null);
   const etaTimerRef = useRef<number | null>(null);
   const analyzingRef = useRef(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Controlled easing toward phase caps
@@ -52,11 +54,12 @@ export function UploadCard({ onFilesReady }: Props) {
 
   function accept(files: FileList | null) {
     if (!files || !files.length) return;
+    setError(null);
     setPhase("uploading");
     setProgress(10);
-    // Accept common JSON/HTML types and filenames (.json, .html, .htm); don't over-filter to avoid user confusion
+    // Accept the export ZIP or the extracted JSON/HTML files; don't over-filter to avoid user confusion
     const list = Array.from(files).filter(f =>
-      /json|html/i.test(f.type) || /\.(json|html?|txt)$/i.test(f.name)
+      /json|html|zip/i.test(f.type) || /\.(json|html?|txt|zip)$/i.test(f.name)
     );
     setFiles(list);
     setTimeout(() => {
@@ -74,9 +77,12 @@ export function UploadCard({ onFilesReady }: Props) {
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  // Auto-run analysis once two files are present to avoid getting stuck at 60%
+  const hasZip = files.some(isZip);
+  const ready = hasZip || files.length >= 2;
+
+  // Auto-run analysis once the export is present to avoid getting stuck at 60%
   useEffect(() => {
-    if (phase === "uploading" && files.length >= 2 && !analyzingRef.current) {
+    if (phase === "uploading" && ready && !analyzingRef.current) {
       (async () => { await handleAnalyze(); })();
     }
   }, [files, phase]);
@@ -84,6 +90,7 @@ export function UploadCard({ onFilesReady }: Props) {
   const handleAnalyze = async () => {
     if (analyzingRef.current) return;
     analyzingRef.current = true;
+    setError(null);
     const startedAt = performance.now();
     const realBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
     let stage = "read";
@@ -94,44 +101,46 @@ export function UploadCard({ onFilesReady }: Props) {
       const estimatedParse = Math.max(2, Math.min(10, Math.round(totalBytes / 750_000))); // ~0.75MB/s
       setEta(estimatedParse + 2);
       setProgress((p) => Math.max(p, 62));
-      const textByName: Record<string,string> = {};
-      for (const f of files) {
-        const t = await f.text();
-        textByName[f.name.toLowerCase()] = t;
-      }
+      const sources = await readExportFiles(files);
       stage = "parse";
       setPhase("analyzing");
       setProgress((p) => Math.max(p, 80));
-      const followers = parseFollowers(textByName);
-      const following = parseFollowing(textByName);
-      const nonFollowers = Array.from(following).filter(u => !followers.has(u)).sort((a,b)=>a.localeCompare(b));
-      const notFollowingBack = Array.from(followers).filter(u => !following.has(u)).sort((a,b)=>a.localeCompare(b));
-      const items = nonFollowers.map(u => ({ username: u, customTags: [], unfollowed: false }));
-      const reverseItems = notFollowingBack.map(u => ({ username: u, customTags: [], unfollowed: false }));
-      const exportFormat = inferExportFormat(files);
+      const parsed = parseInstagram(sources);
       const parseMs = Math.round(performance.now() - startedAt);
-      if (followers.size === 0 && following.size === 0) {
-        // Nothing recognisable in the files: record it, keep the existing flow.
+      if (!parsed.followers.length || !parsed.following.length) {
         trackEvent("analysis_error", {
           stage: "parse",
-          reason: "empty_result",
+          reason: !parsed.followers.length && !parsed.following.length ? "empty_result" : "missing_list",
           file_count: files.length,
           total_bytes: realBytes,
         });
+        const missing = !parsed.followers.length && !parsed.following.length
+          ? "followers or following"
+          : !parsed.followers.length ? "followers" : "following";
+        setError(`We couldn't find your ${missing} list in ${files.length > 1 ? "these files" : "this file"}. Upload the ZIP from Instagram, or the followers and following files inside it.`);
+        setPhase("idle");
+        setProgress(0);
+        return;
       }
+      const { nonFollowers, fans } = analyze(parsed);
+      const items = nonFollowers.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
+      const reverseItems = fans.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
+      const followerCount = parsed.followers.length;
+      const followingCount = parsed.following.length;
       trackEvent("analysis_run", {
         parse_ms: parseMs,
         total_bytes: realBytes,
         file_count: files.length,
-        accounts_count: following.size,
+        accounts_count: followingCount,
         non_followers: nonFollowers.length,
-        fans: notFollowingBack.length,
-        mutuals: Math.max(following.size - nonFollowers.length, 0),
-        export_format: exportFormat,
+        fans: fans.length,
+        mutuals: Math.max(followingCount - nonFollowers.length, 0),
+        export_format: parsed.format,
+        input: hasZip ? "zip" : "files",
         ai_used: false,
       });
       try { sessionStorage.setItem("unfollowr-items", JSON.stringify(items)); } catch {}
-      try { sessionStorage.setItem("unfollowr-stats", JSON.stringify({ followers: followers.size, following: following.size })); } catch {}
+      try { sessionStorage.setItem("unfollowr-stats", JSON.stringify({ followers: followerCount, following: followingCount })); } catch {}
       try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(reverseItems)); } catch {}
       setPhase("complete");
       setProgress(100);
@@ -166,7 +175,7 @@ export function UploadCard({ onFilesReady }: Props) {
             Upload your Instagram export
           </h2>
           <p className="text-sm text-[color:var(--text-muted)]">
-            Drag & drop your Followers + Following files below
+            Drop the ZIP Instagram sent you, or the followers and following files inside it
           </p>
         </div>
 
@@ -195,7 +204,7 @@ export function UploadCard({ onFilesReady }: Props) {
             id="file-input"
             type="file"
             multiple
-            accept=".json,.html,.htm,application/json,text/html"
+            accept=".zip,.json,.html,.htm,application/zip,application/json,text/html"
             className="hidden"
             onChange={(e) => accept(e.target.files)}
             aria-label="Upload Instagram export files"
@@ -209,7 +218,7 @@ export function UploadCard({ onFilesReady }: Props) {
                 Drop your files here
               </p>
               <p className="text-[13px] text-[color:var(--text-faint)]">
-                or click to browse · JSON or HTML from Instagram&apos;s export
+                or click to browse · ZIP, JSON or HTML from Instagram&apos;s export
               </p>
             </div>
           ) : (
@@ -248,7 +257,7 @@ export function UploadCard({ onFilesReady }: Props) {
         <div className="mt-5 flex items-center justify-between gap-3">
           <Button
             size="md"
-            disabled={files.length < 2}
+            disabled={!ready}
             onClick={async () => await handleAnalyze()}
             className="rounded-lg px-5 py-2 text-sm disabled:opacity-45 disabled:pointer-events-none"
           >
@@ -269,8 +278,14 @@ export function UploadCard({ onFilesReady }: Props) {
           </Button>
         </div>
 
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-[color:var(--warning)]">
+            {error}
+          </p>
+        )}
+
         {/* Progress (shown only when analyzing) */}
-        {progress > 0 && (
+        {progress > 0 && !error && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -295,177 +310,8 @@ export function UploadCard({ onFilesReady }: Props) {
   );
 }
 
-function inferExportFormat(files: File[]): "HTML" | "JSON" {
-  const hasJson = files.some((file) => /\.json$/i.test(file.name));
-  return hasJson ? "JSON" : "HTML";
-}
-
-// --- Minimal client-side parsers ---
-function parseFollowers(texts: Record<string,string>): Set<string> {
-  // JSON format followers_1.json or multiple parts
-  for (const [name, txt] of Object.entries(texts)) {
-    if (name.includes("followers") && name.endsWith(".json")) {
-      try {
-        const data = JSON.parse(txt);
-        const out = new Set<string>();
-        if (Array.isArray(data)) {
-          for (const item of data) {
-            if (item?.string_list_data) {
-              for (const e of item.string_list_data) {
-                const maybe = extractUsernameFromValueOrHref(e?.value, e?.href);
-                if (maybe) out.add(maybe);
-              }
-            }
-          }
-        }
-        if (out.size) return out;
-      } catch {}
-    }
-  }
-  // HTML fallback
-  for (const [name, txt] of Object.entries(texts)) {
-    if (name.includes("followers") && name.endsWith(".html")) {
-      const out = extractUsernamesFromHtml(txt);
-      if (out.size) return out;
-    }
-  }
-  return new Set();
-}
-
-function parseFollowing(texts: Record<string,string>): Set<string> {
-  // JSON format following.json
-  for (const [name, txt] of Object.entries(texts)) {
-    if (name.includes("following") && name.endsWith(".json")) {
-      try {
-        const data = JSON.parse(txt);
-        const out = new Set<string>();
-        if (data?.relationships_following && Array.isArray(data.relationships_following)) {
-          for (const item of data.relationships_following) {
-            if (item?.string_list_data) {
-              for (const e of item.string_list_data) {
-                const maybe = extractUsernameFromValueOrHref(e?.value, e?.href);
-                if (maybe) out.add(maybe);
-              }
-            }
-          }
-        }
-        if (out.size) return out;
-      } catch {}
-    }
-  }
-  // HTML fallback
-  for (const [name, txt] of Object.entries(texts)) {
-    if (name.includes("following") && name.endsWith(".html")) {
-      const out = extractUsernamesFromHtml(txt);
-      if (out.size) return out;
-    }
-  }
-  return new Set();
-}
-
-function extractUsernamesFromHtml(html: string): Set<string> {
-  const out = new Set<string>();
-  const RESERVED = new Set([
-    "accounts","about","explore","developer","developers","legal","directory","subscriptions",
-    "privacy","terms","blog","press","api","p","stories","reels","reel","tv","igtv","challenge",
-    "session","ads","help","meta","web","oauth","graphql","notifications","accountscenter",
-    "download","locations","emails","n","policies"
-  ]);
-  const isLikelyUsername = (u: string) => /^[a-z0-9._]{1,30}$/.test(u) && !RESERVED.has(u);
-
-  // 1) Full instagram.com profile URLs
-  const hrefRegex = /href=["']https?:\/\/(?:www\.)?instagram\.com\/(?:_u\/)?([^\/"'?#]+)[^"']*["']/gi;
-  let m: RegExpExecArray | null;
-  while ((m = hrefRegex.exec(html))) {
-    const cand = (m[1] || "").toLowerCase();
-    if (isLikelyUsername(cand)) out.add(cand);
-  }
-
-  // 2) Generic anchors – handle relative URLs and other instagram variants
-  const anchorRegex = /<a[^>]+href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gis;
-  while ((m = anchorRegex.exec(html))) {
-    const href = (m[1] || "").trim();
-    const text = (m[2] || "").trim();
-    let cand: string | null = null;
-
-    // instagram.com links (including l.instagram.com redirects etc.)
-    const igMatch = href.match(/instagram\.com\/(?:_u\/)?([^\/\s?#"']+)/i);
-    if (igMatch && igMatch[1]) {
-      cand = igMatch[1].toLowerCase();
-    } else if (href.startsWith("instagram://user?username=")) {
-      const u = href.split("instagram://user?username=")[1]?.split(/[&#?]/)[0];
-      if (u) cand = u.toLowerCase();
-    } else if (href.startsWith("/")) {
-      // Relative profile link like /username/ or /username
-      const seg = href.slice(1).split(/[/?#]/)[0];
-      if (seg) cand = seg.toLowerCase();
-    }
-
-    if (cand && isLikelyUsername(cand)) {
-      out.add(cand);
-      continue;
-    }
-
-    // Fallback: visible text inside the anchor looks like a username
-    const textMatch = /^@?([a-zA-Z0-9._]+)$/.exec(text);
-    if (textMatch && textMatch[1]) {
-      const t = textMatch[1].toLowerCase();
-      if (isLikelyUsername(t)) out.add(t);
-    }
-  }
-
-  // 3) Also @username patterns anywhere in the HTML
-  const atRegex = /@([a-zA-Z0-9._]+)/g;
-  while ((m = atRegex.exec(html))) {
-    const cand = (m[1] || "").toLowerCase();
-    if (isLikelyUsername(cand)) out.add(cand);
-  }
-
-  return out;
-}
-
-function extractUsernameFromValueOrHref(value?: string, href?: string): string | null {
-  const val = (value || "").trim();
-  const RESERVED = new Set([
-    "accounts","about","explore","developer","developers","legal","directory","subscriptions",
-    "privacy","terms","blog","press","api","p","stories","reels","reel","tv","igtv","challenge",
-    "session","ads","help","meta","web","oauth","graphql","notifications","accountscenter",
-    "download","locations","emails","n","policies"
-  ]);
-  const isLikelyUsername = (u: string) => /^[a-z0-9._]{1,30}$/.test(u) && !RESERVED.has(u);
-  // Common IG export puts the profile URL in href and username in value
-  if (href) {
-    const m = /https?:\/\/(?:www\.)?instagram\.com\/(?:_u\/)?([^\/\s?#]+)/i.exec(href);
-    if (m && m[1]) {
-      const cand = m[1].toLowerCase();
-      if (isLikelyUsername(cand)) return cand;
-    }
-  }
-  if (val) {
-    // If value already looks like a username or @username
-    const at = /^@?([a-zA-Z0-9._]+)$/.exec(val);
-    if (at && at[1]) {
-      const cand = at[1].toLowerCase();
-      if (isLikelyUsername(cand)) return cand;
-    }
-  }
-  return null;
-}
-
-// --- Heuristic classification (no AI) ---
-function classifyUsername(username: string): string {
-  const u = username.toLowerCase();
-  const isSpam = /(free|win|giveaway|forex|crypto|signal|xxx|bet|casino)/.test(u) || /\d{4,}$/.test(u);
-  if (isSpam) return "spam";
-  const isBrand = /(official|store|shop|brand|inc|llc|ltd|studio|tv|nike|adidas|coca|pepsi|apple|google|meta|amazon|netflix)/.test(u);
-  if (isBrand) return "brand";
-  const isCelebrity = /(celeb|actor|actress|singer|rapper|nba|nfl|mlb|ufc|fifa|olympic|celebrity|verified)/.test(u);
-  if (isCelebrity) return "celebrity";
-  const isCreator = /(creator|coach|fitness|artist|musician|writer|influencer|photography|video|film|designer)/.test(u);
-  if (isCreator) return "creator";
-  const looksRealName = /^[a-z]+[._]?[a-z]+\d{0,3}$/i.test(username);
-  if (looksRealName) return "friend";
-  return "unknown";
+function isZip(file: File): boolean {
+  return /\.zip$/i.test(file.name) || /zip/i.test(file.type);
 }
 
 // sample files loader (fetches from public/)
