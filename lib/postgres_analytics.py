@@ -122,7 +122,12 @@ def insert_event(request, event_type: str, metadata: Optional[Dict[str, Any]] = 
         return False, session_id, is_new
 
 
+ALL_TIME_START = datetime(2020, 1, 1, tzinfo=timezone.utc)
+
+
 def format_period_label(range_value: str) -> str:
+    if range_value == "all":
+        return "all time"
     if range_value == "24h":
         return "past 24 hours"
     if range_value == "28d":
@@ -141,6 +146,19 @@ def parse_range(range_value: str) -> Dict[str, Any]:
         delta = timedelta(days=28)
         bucket = "day"
         step = timedelta(days=1)
+    elif range_value == "all":
+        # Everything ever recorded; there is no previous period to compare.
+        return {
+            "range": "all",
+            "bucket": "week",
+            "step": timedelta(days=7),
+            "now": now,
+            "current_start": ALL_TIME_START,
+            "previous_start": ALL_TIME_START,
+            "current_end": now,
+            "previous_end": ALL_TIME_START,
+            "label": format_period_label("all"),
+        }
     else:
         range_value = "7d"
         delta = timedelta(days=7)
@@ -207,6 +225,18 @@ def get_kpis(range_value: str) -> Dict[str, Any]:
     }
 
 
+def _first_event_at() -> Optional[datetime]:
+    if not ensure_schema():
+        return None
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT MIN(created_at) FROM analytics_events WHERE event_type IN ('page_view', 'analysis_run')")
+            value = cur.fetchone()[0]
+    if value is not None and value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value
+
+
 def _get_timeseries(event_type: str, start: datetime, end: datetime, bucket: str) -> Dict[datetime, int]:
     if not ensure_schema():
         return {}
@@ -242,6 +272,8 @@ def _build_series(
     for index in range(points):
         dt = start + (step * index)
         bucket_dt = dt.replace(minute=0, second=0, microsecond=0) if bucket == "hour" else dt.replace(hour=0, minute=0, second=0, microsecond=0)
+        if bucket == "week":
+            bucket_dt -= timedelta(days=bucket_dt.weekday())
         label = bucket_dt.strftime("%H:%M") if bucket == "hour" else bucket_dt.strftime("%b %-d")
         if "%" in label:
             label = bucket_dt.strftime("%b %d").replace(" 0", " ")
@@ -258,19 +290,28 @@ def _build_series(
 
 def get_trends(range_value: str) -> Dict[str, Any]:
     period = parse_range(range_value)
-    if period["bucket"] == "hour":
-        points = 24
-    else:
-        points = 28 if period["range"] == "28d" else 7
 
     # Align the buckets so the last point is the bucket containing "now";
     # starting at now - range dropped today (or this hour) from every chart.
-    def aligned_start(end: datetime) -> datetime:
+    def bucket_of(moment: datetime) -> datetime:
         if period["bucket"] == "hour":
-            last = end.replace(minute=0, second=0, microsecond=0)
-        else:
-            last = end.replace(hour=0, minute=0, second=0, microsecond=0)
-        return last - period["step"] * (points - 1)
+            return moment.replace(minute=0, second=0, microsecond=0)
+        day = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+        if period["bucket"] == "week":
+            day -= timedelta(days=day.weekday())
+        return day
+
+    if period["bucket"] == "hour":
+        points = 24
+    elif period["range"] == "all":
+        first = _first_event_at() or period["now"]
+        weeks = (bucket_of(period["now"]) - bucket_of(first)).days // 7 + 1
+        points = max(weeks, 2)
+    else:
+        points = 28 if period["range"] == "28d" else 7
+
+    def aligned_start(end: datetime) -> datetime:
+        return bucket_of(end) - period["step"] * (points - 1)
 
     current_series_start = aligned_start(period["current_end"])
     previous_series_start = aligned_start(period["previous_end"])
@@ -279,6 +320,19 @@ def get_trends(range_value: str) -> Dict[str, Any]:
     previous_analyses = _get_timeseries("analysis_run", period["previous_start"], period["previous_end"], period["bucket"])
     current_page_views = _get_timeseries("page_view", period["current_start"], period["current_end"], period["bucket"])
     previous_page_views = _get_timeseries("page_view", period["previous_start"], period["previous_end"], period["bucket"])
+
+    if period["range"] == "all":
+        return {
+            "period": period["label"],
+            "analyses": {
+                "current": _build_series(current_analyses, current_series_start, points, period["step"], period["bucket"]),
+                "previous": [],
+            },
+            "page_views": {
+                "current": _build_series(current_page_views, current_series_start, points, period["step"], period["bucket"]),
+                "previous": [],
+            },
+        }
 
     return {
         "period": period["label"],
