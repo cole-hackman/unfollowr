@@ -130,3 +130,24 @@ describe("parseExtras", () => {
     expect(unzipRelevant(zip).map((f) => f.name).sort()).toEqual(["pending_follow_requests.json", "recently_unfollowed_profiles.json"]);
   });
 });
+
+describe("deleted accounts", () => {
+  it("drops Instagram's __deleted__ placeholders from every list", () => {
+    const following: SourceFile = {
+      name: "following.json",
+      text: JSON.stringify({
+        relationships_following: [
+          { title: "real_test", string_list_data: [{ href: "https://www.instagram.com/_u/real_test", timestamp: 1 }] },
+          { title: "__deleted__abcdefghij", string_list_data: [{ href: "https://www.instagram.com/_u/__deleted__abcdefghij", timestamp: 2 }] },
+        ],
+      }),
+    };
+    const followers: SourceFile = { name: "followers_1.json", text: "[]" };
+    const html: SourceFile = {
+      name: "following.html",
+      text: '<a href="https://www.instagram.com/__deleted__xyz">__deleted__xyz</a><a href="https://www.instagram.com/ok_test">ok_test</a>',
+    };
+    expect(usernames(parseInstagram([following, followers]).following)).toEqual(["real_test"]);
+    expect(usernames(parseInstagram([html]).following)).toEqual(["ok_test"]);
+  });
+});
