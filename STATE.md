@@ -11,10 +11,8 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 
 ## Next
 
-1. Backend fixes (plan step 4): drop `unfollowr.com` from CORS, make
-   `GET /` return 200 so Always On pings stop logging as failures.
-2. Cole: set `ADMIN_SECRET`, rotate the Neon password (plan step 5).
-3. Decommission Render (approval gate, plan step 6).
+1. Cole: set `ADMIN_SECRET`, rotate the Neon password (plan step 5).
+2. Decommission Render (approval gate, plan step 6).
 
 ## Decisions
 
@@ -38,8 +36,8 @@ Older decisions, equally binding: docs/decisions.md (7 entries)
   for Unfollowr's sake; never touch `rg-tracktoolkit` resources.
 - `ADMIN_SECRET` unset on `unfollowr-api` (admin KPIs 403). Neon password
   needs rotating. Both are Cole's to do; never paste values in chat.
-- Always On pings `GET /`, which 404s about 9,000 times a month and inflates
-  the failure rate in App Insights.
+- `tests/test_wsgi.py` runs in `backend.yml`; keep it passing. It pins the
+  CORS allowlist, the `/` route and that legacy routes stay unserved.
 
 ## Verify
 
