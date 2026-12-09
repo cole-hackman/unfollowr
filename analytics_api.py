@@ -3,8 +3,10 @@ import logging
 import os
 from typing import Any, Dict
 
-from flask import Blueprint, jsonify, make_response, request
+from flask import Blueprint, abort, jsonify, make_response, request
 
+from lib.admin_metrics import get_performance, sanitize_event_metadata
+from lib.app_insights import get_latency
 from lib.input_validator import ValidationError, validator
 from lib.postgres_analytics import (
     get_breakdowns,
@@ -35,7 +37,8 @@ def _cors_origin() -> str:
     return ""  # Don't reflect unknown origins
 
 
-@analytics_api.after_request
+# App-wide, so every path (real, admin or missing) gets identical CORS headers.
+@analytics_api.after_app_request
 def add_cors_headers(response):
     origin = _cors_origin()
     if origin:
@@ -52,18 +55,17 @@ def _options_response():
 
 
 def _require_admin_secret():
-    # SECURITY: Use Authorization header instead of query-param (prevents secret leakage in logs)
+    """Return None when authorised; otherwise 404 exactly like an unknown path.
+
+    The admin API must not reveal that it exists: no 401/403, no distinct body.
+    """
     configured = os.environ.get("ADMIN_SECRET", "").strip()
-    if not configured:
-        return jsonify({"error": "Forbidden - admin secret not configured"}), 403
-
     auth_header = request.headers.get("Authorization", "").strip()
-    if not auth_header.startswith("Bearer "):
-        return jsonify({"error": "Forbidden"}), 403
-
+    if not configured or not auth_header.startswith("Bearer "):
+        abort(404)
     provided = auth_header[7:].strip()
     if not hmac.compare_digest(provided, configured):  # Constant-time comparison
-        return jsonify({"error": "Forbidden"}), 403
+        abort(404)
     return None
 
 
@@ -93,6 +95,7 @@ def analytics_event():
         return jsonify({"error": "Invalid event_type"}), 400
 
     metadata = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+    metadata = sanitize_event_metadata(event_type, metadata)
     if event_type == "page_view":
         metadata["user_agent"] = request.headers.get("User-Agent", "")[:512]
 
@@ -159,3 +162,17 @@ def admin_recent():
         limit = 20
 
     return jsonify({"items": get_recent(limit)})
+
+
+@analytics_api.route("/api/admin/performance", methods=["GET"])
+@rate_limit(max_requests=60, window_seconds=60)
+def admin_performance():
+    _require_admin_secret()
+    return jsonify(get_performance(_parse_range()))
+
+
+@analytics_api.route("/api/admin/latency", methods=["GET"])
+@rate_limit(max_requests=60, window_seconds=60)
+def admin_latency():
+    _require_admin_secret()
+    return jsonify(get_latency(_parse_range()))

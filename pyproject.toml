@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Add your description here"
 requires-python = ">=3.11"
 dependencies = [
+    "azure-identity>=1.25.3",
     "azure-monitor-opentelemetry>=1.8.10",
+    "azure-monitor-query>=2.0.0",
     "beautifulsoup4>=4.13.4",
     "email-validator>=2.2.0",
     "flask>=3.1.1",

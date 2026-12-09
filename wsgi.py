@@ -17,7 +17,7 @@ app.py is untouched and still importable -- no redeploy required.
 
 import os
 
-from flask import Flask
+from flask import Flask, request
 
 from analytics_api import analytics_api
 
@@ -36,6 +36,15 @@ if _APPINSIGHTS:
 
 app = Flask(__name__)
 app.register_blueprint(analytics_api)
+
+
+@app.before_request
+def _uniform_preflight():
+    # Answer every CORS preflight the same way, whether or not the path exists,
+    # so OPTIONS cannot be used to discover the admin endpoints.
+    if request.method == "OPTIONS":
+        return "", 204
+    return None
 
 
 @app.get("/")

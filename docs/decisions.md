@@ -69,3 +69,10 @@ Moved word for word from STATE.md on 2026-12-09. Equally binding.
    Azure deploy pipeline was verified. Deletion was offered and declined:
    suspended costs nothing on the free plan and keeps a one-click rollback.
    *(Cole's call — do not delete without asking.)*
+
+9. **2026-12-09 — The admin dashboard is hidden, not just protected.**
+   `/admin` is gated by Static Web Apps login (role `admin`, granted to
+   GitHub user `cole-hackman` by invitation); everyone else gets the normal
+   404 page. The admin API answers a missing or wrong secret with the same
+   404 as an unknown path, and every `OPTIONS` gets an identical 204. No
+   "access denied" page anywhere. *(Cole's call.)*
