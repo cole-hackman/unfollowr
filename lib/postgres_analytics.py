@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_analytics_created_at ON analytics_events(created_
 CREATE INDEX IF NOT EXISTS idx_analytics_event_type ON analytics_events(event_type);
 """
 
-ALLOWED_EVENT_TYPES = {"analysis_run", "page_view", "ai_classification"}
+ALLOWED_EVENT_TYPES = {"analysis_run", "page_view", "ai_classification", "web_vitals", "analysis_error"}
 SESSION_COOKIE_NAME = "unfollowr_sid"
 
 _schema_initialized = False
@@ -215,7 +215,7 @@ def _get_timeseries(event_type: str, start: datetime, end: datetime, bucket: str
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 f"""
-                SELECT date_trunc(%s, created_at) AS bucket_ts, COUNT(*) AS value
+                SELECT date_trunc(%s, created_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS bucket_ts, COUNT(*) AS value
                 FROM analytics_events
                 WHERE event_type = %s
                   AND created_at >= %s
@@ -263,6 +263,18 @@ def get_trends(range_value: str) -> Dict[str, Any]:
     else:
         points = 28 if period["range"] == "28d" else 7
 
+    # Align the buckets so the last point is the bucket containing "now";
+    # starting at now - range dropped today (or this hour) from every chart.
+    def aligned_start(end: datetime) -> datetime:
+        if period["bucket"] == "hour":
+            last = end.replace(minute=0, second=0, microsecond=0)
+        else:
+            last = end.replace(hour=0, minute=0, second=0, microsecond=0)
+        return last - period["step"] * (points - 1)
+
+    current_series_start = aligned_start(period["current_end"])
+    previous_series_start = aligned_start(period["previous_end"])
+
     current_analyses = _get_timeseries("analysis_run", period["current_start"], period["current_end"], period["bucket"])
     previous_analyses = _get_timeseries("analysis_run", period["previous_start"], period["previous_end"], period["bucket"])
     current_page_views = _get_timeseries("page_view", period["current_start"], period["current_end"], period["bucket"])
@@ -271,12 +283,12 @@ def get_trends(range_value: str) -> Dict[str, Any]:
     return {
         "period": period["label"],
         "analyses": {
-            "current": _build_series(current_analyses, period["current_start"], points, period["step"], period["bucket"]),
-            "previous": _build_series(previous_analyses, period["previous_start"], points, period["step"], period["bucket"]),
+            "current": _build_series(current_analyses, current_series_start, points, period["step"], period["bucket"]),
+            "previous": _build_series(previous_analyses, previous_series_start, points, period["step"], period["bucket"]),
         },
         "page_views": {
-            "current": _build_series(current_page_views, period["current_start"], points, period["step"], period["bucket"]),
-            "previous": _build_series(previous_page_views, period["previous_start"], points, period["step"], period["bucket"]),
+            "current": _build_series(current_page_views, current_series_start, points, period["step"], period["bucket"]),
+            "previous": _build_series(previous_page_views, previous_series_start, points, period["step"], period["bucket"]),
         },
     }
 
@@ -415,7 +427,10 @@ def get_breakdowns(range_value: str) -> Dict[str, Any]:
         else 0
     )
 
+    from lib.admin_metrics import audience_breakdown  # local import avoids a cycle
+
     return {
+        "audience": audience_breakdown((row.get("metadata") or {}) for row in page_views),
         "export_formats": export_formats,
         "account_categories": account_categories,
         "traffic_sources": traffic_sources,

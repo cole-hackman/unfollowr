@@ -13,7 +13,23 @@ export function trackEvent(eventType: string, metadata: Record<string, any> = {}
   }).catch(() => {});
 }
 
+export function isAdminPath(path: string) {
+  return /^\/admin(\.html|\.txt|\/|$)/.test(path);
+}
+
+function browserContext() {
+  try {
+    return {
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
+      lang: navigator.language || undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export function trackPageView(path: string) {
   if (typeof document === "undefined") return;
-  trackEvent("page_view", { path, referrer: document.referrer });
+  if (isAdminPath(path)) return; // admin visits are not site traffic
+  trackEvent("page_view", { path, referrer: document.referrer, ...browserContext() });
 }

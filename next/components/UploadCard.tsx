@@ -84,6 +84,9 @@ export function UploadCard({ onFilesReady }: Props) {
   const handleAnalyze = async () => {
     if (analyzingRef.current) return;
     analyzingRef.current = true;
+    const startedAt = performance.now();
+    const realBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
+    let stage = "read";
     try {
       setPhase("parsing");
       // simple ETA heuristic based on file sizes
@@ -96,6 +99,7 @@ export function UploadCard({ onFilesReady }: Props) {
         const t = await f.text();
         textByName[f.name.toLowerCase()] = t;
       }
+      stage = "parse";
       setPhase("analyzing");
       setProgress((p) => Math.max(p, 80));
       const followers = parseFollowers(textByName);
@@ -105,7 +109,20 @@ export function UploadCard({ onFilesReady }: Props) {
       const items = nonFollowers.map(u => ({ username: u, customTags: [], unfollowed: false }));
       const reverseItems = notFollowingBack.map(u => ({ username: u, customTags: [], unfollowed: false }));
       const exportFormat = inferExportFormat(files);
+      const parseMs = Math.round(performance.now() - startedAt);
+      if (followers.size === 0 && following.size === 0) {
+        // Nothing recognisable in the files: record it, keep the existing flow.
+        trackEvent("analysis_error", {
+          stage: "parse",
+          reason: "empty_result",
+          file_count: files.length,
+          total_bytes: realBytes,
+        });
+      }
       trackEvent("analysis_run", {
+        parse_ms: parseMs,
+        total_bytes: realBytes,
+        file_count: files.length,
         accounts_count: following.size,
         non_followers: nonFollowers.length,
         fans: notFollowingBack.length,
@@ -128,6 +145,14 @@ export function UploadCard({ onFilesReady }: Props) {
           window.location.href = "/results";
         }
       }, 250);
+    } catch (err) {
+      trackEvent("analysis_error", {
+        stage,
+        reason: err instanceof Error ? err.name || "Error" : "unknown",
+        file_count: files.length,
+        total_bytes: realBytes,
+      });
+      throw err;
     } finally {
       analyzingRef.current = false;
     }
