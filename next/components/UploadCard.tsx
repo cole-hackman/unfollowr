@@ -122,8 +122,9 @@ export function UploadCard({ onFilesReady }: Props) {
         setProgress(0);
         return;
       }
-      const { nonFollowers, fans } = analyze(parsed);
+      const { nonFollowers, fans, mutuals } = analyze(parsed);
       const items = nonFollowers.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
+      const mutualItems = mutuals.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
       const reverseItems = fans.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
       const followerCount = parsed.followers.length;
       const followingCount = parsed.following.length;
@@ -142,6 +143,7 @@ export function UploadCard({ onFilesReady }: Props) {
       try { sessionStorage.setItem("unfollowr-items", JSON.stringify(items)); } catch {}
       try { sessionStorage.setItem("unfollowr-stats", JSON.stringify({ followers: followerCount, following: followingCount })); } catch {}
       try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(reverseItems)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items-mutuals", JSON.stringify(mutualItems)); } catch {}
       setPhase("complete");
       setProgress(100);
       setEta(0);
