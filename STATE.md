@@ -13,6 +13,9 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 
 1. Cole: set `ADMIN_SECRET`, rotate the Neon password (plan step 5).
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
+3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Next build is the
+   parser foundation (ZIP, all followers parts, timestamps, fixtures);
+   Cole's open questions are at its end.
 
 ## Decisions
 
