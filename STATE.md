@@ -12,12 +12,11 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 ## Next
 
 1. Cole: set `ADMIN_SECRET`, rotate the Neon password (plan step 5).
-2. Decide whether to delete the suspended Render services permanently
-   (plan step 6). Suspended 2026-12-09; nothing depends on them.
+2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
 
 ## Decisions
 
-Older decisions, equally binding: docs/decisions.md (7 entries)
+Older decisions, equally binding: docs/decisions.md (8 entries)
 
 ## Landmines
 
