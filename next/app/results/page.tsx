@@ -11,6 +11,8 @@ import {
   UserMinus,
   UserX,
   Sparkle,
+  Clock,
+  History as HistoryIcon,
   UserPlus,
   Search,
   LayoutGrid,
@@ -27,10 +29,17 @@ import { DIFF_KEY, clearSnapshot, type FollowerDiff } from "@/lib/snapshot";
 import { DiffBanner } from "@/components/results/DiffBanner";
 
 const PAGE_SIZE = 50;
+const DATE_VERB: Partial<Record<TabKey, string>> = {
+  fans: "Followed you",
+  requests: "Requested",
+  "you unfollowed": "Unfollowed",
+};
 
 type Item = { username: string; followedAt?: number; score?: number; tags?: string[]; customTags?: string[]; unfollowed?: boolean };
 
-type TabKey = "don't follow back" | "fans" | "mutuals" | "unfollowed you" | "new followers";
+type TabKey = "don't follow back" | "fans" | "mutuals" | "unfollowed you" | "new followers" | "requests" | "you unfollowed";
+type ExtraEntry = { username: string; followedAt?: number };
+type Extras = { pending: ExtraEntry[]; recentlyUnfollowed: ExtraEntry[] };
 
 function readStableCounts(): { following: number; followers: number; nonfollowers: number; fans: number; mutuals: number } {
   try {
@@ -71,12 +80,16 @@ export default function ResultsPage() {
   const [diff, setDiff] = useState<FollowerDiff | null>(null);
   const [snapshotForgotten, setSnapshotForgotten] = useState(false);
   const hasComparison = !!diff && diff.since !== null;
-  // A shared or bookmarked link can name a changes tab when this session has no comparison.
+  const [extras, setExtras] = useState<Extras>({ pending: [], recentlyUnfollowed: [] });
+  // A shared or bookmarked link can name a tab this session has nothing for.
   useEffect(() => {
-    if (mounted && !hasComparison && (activeTab === "unfollowed you" || activeTab === "new followers")) {
-      setActiveTab("don't follow back");
-    }
-  }, [mounted, hasComparison, activeTab]);
+    if (!mounted) return;
+    const unavailable =
+      ((activeTab === "unfollowed you" || activeTab === "new followers") && !hasComparison) ||
+      (activeTab === "requests" && extras.pending.length === 0) ||
+      (activeTab === "you unfollowed" && extras.recentlyUnfollowed.length === 0);
+    if (unavailable) setActiveTab("don't follow back");
+  }, [mounted, hasComparison, extras, activeTab]);
   const [confirm, setConfirm] = useState<{ open: boolean; usernames: string[] }>({ open: false, usernames: [] });
   const [toast, setToast] = useState<{ show: boolean; count: number; usernames: string[]; timer?: number }>({ show: false, count: 0, usernames: [] });
 
@@ -105,6 +118,13 @@ export default function ResultsPage() {
       const raw = sessionStorage.getItem(DIFF_KEY);
       setDiff(raw ? (JSON.parse(raw) as FollowerDiff) : null);
     } catch {}
+    try {
+      const raw = sessionStorage.getItem("unfollowr-extras");
+      if (raw) {
+        const e = JSON.parse(raw);
+        setExtras({ pending: e?.pending ?? [], recentlyUnfollowed: e?.recentlyUnfollowed ?? [] });
+      }
+    } catch {}
     setMounted(true);
   }, []);
 
@@ -120,12 +140,16 @@ export default function ResultsPage() {
       } else if (activeTab === "mutuals") {
         const mraw = sessionStorage.getItem("unfollowr-items-mutuals");
         setItems(mraw ? JSON.parse(mraw) : []);
+      } else if (activeTab === "requests") {
+        setItems(extras.pending);
+      } else if (activeTab === "you unfollowed") {
+        setItems(extras.recentlyUnfollowed);
       } else {
         const names = activeTab === "unfollowed you" ? diff?.lost : diff?.gained;
         setItems((names ?? []).map(username => ({ username })));
       }
     } catch {}
-  }, [activeTab, diff]);
+  }, [activeTab, diff, extras]);
 
   // URL params → state (once)
   useEffect(() => {
@@ -137,7 +161,7 @@ export default function ResultsPage() {
       const q = params.get("q");
       if (letter) setAlpha(letter);
       if (v === "list" || v === "grid2" || v === "grid3") setView(v);
-      if (t === "fans" || t === "mutuals" || t === "unfollowed you" || t === "new followers") setActiveTab(t);
+      if (t === "fans" || t === "mutuals" || t === "unfollowed you" || t === "new followers" || t === "requests" || t === "you unfollowed") setActiveTab(t);
       else if (t === "don't follow back" || t === "dont-follow-back") setActiveTab("don't follow back");
       if (q) setQuery(q);
     } catch {}
@@ -365,6 +389,12 @@ export default function ResultsPage() {
             { key: "unfollowed you" as TabKey, icon: UserX, label: "Unfollowed you", count: diff!.lost.length },
             { key: "new followers" as TabKey, icon: Sparkle, label: "New followers", count: diff!.gained.length },
           ] : []),
+          ...(extras.pending.length ? [
+            { key: "requests" as TabKey, icon: Clock, label: "Requests sent", count: extras.pending.length },
+          ] : []),
+          ...(extras.recentlyUnfollowed.length ? [
+            { key: "you unfollowed" as TabKey, icon: HistoryIcon, label: "You unfollowed", count: extras.recentlyUnfollowed.length },
+          ] : []),
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -481,7 +511,7 @@ export default function ResultsPage() {
                     <UserCard
                       key={i.username}
                       username={i.username}
-                      detail={date ? `${activeTab === "fans" ? "Followed you" : "Followed"} ${date}` : undefined}
+                      detail={date ? `${DATE_VERB[activeTab] ?? "Followed"} ${date}` : undefined}
                       unfollowed={onNonFollowers && marked.has(i.username)}
                       kept={onNonFollowers ? keep.has(i.username) : undefined}
                       onToggleKeep={onNonFollowers ? () => toggleKeep(i.username) : undefined}
