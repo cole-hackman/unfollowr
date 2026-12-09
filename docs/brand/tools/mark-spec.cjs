@@ -17,57 +17,31 @@ const T = 10;   // 20.8 % of canvas
 const G = 5;    // 10.4 % of canvas
 const ROWS = [4, 4 + T + G, 4 + 2 * (T + G)]; // y of each bar: 4, 19, 34 -> bottom edge 44
 
-// Each candidate: rows of pieces [x0, x1]. A piece 10 wide is a dot (an
-// account's avatar); a longer piece is the row. `accent` marks the odd piece.
-const DOT = (x) => ({ x: [x, x + T] });
+// Each candidate is a list of rounded pieces {x, y, w, h}; every piece is a
+// pill (rx = half its short side), so a square piece is a dot.
+const P = (x, y, w, h = T, accent = false) => ({ x, y, w, h, accent });
+const DOT = (x, y) => P(x, y, T, T);
 const CANDIDATES = {
-  // "drop": the middle account slides out of the list, the same move as
-  // Track Toolkit's shifted bar, so the two marks read as siblings.
-  drop: {
-    name: 'drop',
-    rows: [
-      [DOT(4), { x: [19, 44] }],
-      [DOT(4), { x: [26, 44], accent: true }],
-      [DOT(4), { x: [19, 44] }],
-    ],
+  // "person": an account (head and shoulders) and a minus, the unfollow.
+  // Wide shoulders keep it a person and not a snowman at 16 px; the minus
+  // sits at shoulder height, 8 thick so it matches the mark's weight.
+  person: {
+    name: 'person',
+    pieces: [P(9, 7, 14, 14), P(4, 25, 24, 16), P(32, 19, 12, 8, true)],
   },
-  // "minus": the middle row's bar is a lone minus, the unfollow action.
-  minus: {
-    name: 'minus',
-    rows: [
-      [DOT(4), { x: [19, 44] }],
-      [{ x: [19, 36], accent: true }],
-      [DOT(4), { x: [19, 44] }],
-    ],
-  },
-  // "ghost": the middle avatar is gone, its row remains.
-  ghost: {
-    name: 'ghost',
-    rows: [
-      [DOT(4), { x: [19, 44] }],
-      [{ x: [19, 44], accent: true }],
-      [DOT(4), { x: [19, 44] }],
-    ],
-  },
-  // "short": the middle account's row stops early: it does not follow back.
-  short: {
-    name: 'short',
-    rows: [
-      [DOT(4), { x: [19, 44] }],
-      [DOT(4), { x: [19, 30], accent: true }],
-      [DOT(4), { x: [19, 44] }],
-    ],
+  // "lists": who you follow (left) against who follows back (right), one gone.
+  lists: {
+    name: 'lists',
+    pieces: [P(4, 4, 18), P(4, 19, 18), P(4, 34, 18), P(26, 4, 18), P(26, 34, 18)],
   },
 };
 
-const CHOSEN = 'ghost';
-const RUNNER_UP = 'drop';
+const CHOSEN = 'person';
+const RUNNER_UP = 'lists';
 const USE_ACCENT = false;
 
 function pieces(spec) {
-  const out = [];
-  spec.rows.forEach((row, i) => row.forEach((p) => out.push({ x: p.x[0], y: ROWS[i], w: p.x[1] - p.x[0], h: T, accent: !!p.accent })));
-  return out;
+  return spec.pieces.map((p) => ({ ...p }));
 }
 
 function bounds(spec) {
@@ -80,7 +54,7 @@ function bounds(spec) {
 // The mark's rects as markup, optionally translated by (dx, dy).
 function rects(spec, { fill, accentFill, dx = 0, dy = 0, indent = '  ' } = {}) {
   return pieces(spec)
-    .map((p) => `${indent}<rect x="${p.x + dx}" y="${p.y + dy}" width="${p.w}" height="${p.h}" rx="${T / 2}" fill="${p.accent && accentFill ? accentFill : fill}"/>`)
+    .map((p) => `${indent}<rect x="${p.x + dx}" y="${p.y + dy}" width="${p.w}" height="${p.h}" rx="${Math.min(p.w, p.h) / 2}" fill="${p.accent && accentFill ? accentFill : fill}"/>`)
     .join('\n');
 }
 
@@ -89,4 +63,4 @@ function svg(spec, { fill, accentFill, size } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB} ${VB}"${dim} role="img" aria-label="Unfollowr">\n${rects(spec, { fill, accentFill })}\n</svg>\n`;
 }
 
-module.exports = { DOT, COLORS, VB, T, G, ROWS, CANDIDATES, CHOSEN, RUNNER_UP, USE_ACCENT, pieces, bounds, rects, svg };
+module.exports = { P, DOT, COLORS, VB, T, G, ROWS, CANDIDATES, CHOSEN, RUNNER_UP, USE_ACCENT, pieces, bounds, rects, svg };

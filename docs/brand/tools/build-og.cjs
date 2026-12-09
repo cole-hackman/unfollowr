@@ -37,11 +37,11 @@ const TAG_WEIGHT = 500, TAG_CAP = 28, TAG_OPACITY = 0.7, LINE_ADVANCE = 40;
 
 // Illustration: a follower list, left-aligned, inside the safe area, at least
 // 96 px clear of the wordmark and 48 px clear of the tagline. Each row is an
-// avatar dot and a bar, dot : gap = 2 : 1 like the mark. One row has lost its
-// dot: the account that does not follow back, the same idea as the mark.
+// avatar dot and a bar, dot : gap = 2 : 1. One row, the account that does not
+// follow back, ends in the mark's minus.
 const ILL = { x0: 736, barH: 28, gap: 14 };
 const BARS = [
-  { len: 300 }, { len: 240 }, { len: 340 }, { len: 280, ghost: true }, { len: 200 }, { len: 320 }, { len: 260 },
+  { len: 300 }, { len: 240 }, { len: 340 }, { len: 240, minus: true }, { len: 200 }, { len: 320 }, { len: 260 },
 ];
 
 function layout() {
@@ -74,11 +74,15 @@ function layout() {
   const illH = n * ILL.barH + (n - 1) * ILL.gap;
   let y = (H - illH) / 2;
   for (const b of BARS) {
-    if (!b.ghost) rows.push({ x: ILL.x0, y, w: ILL.barH, fill: ORANGE });
-    rows.push({ x: ILL.x0 + ILL.barH + ILL.gap, y, w: b.len, fill: b.ghost ? ORANGE_DEEP : ORANGE });
+    rows.push({ x: ILL.x0, y, w: ILL.barH, h: ILL.barH, fill: ORANGE });
+    rows.push({ x: ILL.x0 + ILL.barH + ILL.gap, y, w: b.len, h: ILL.barH, fill: ORANGE });
+    if (b.minus) {
+      const mh = ILL.barH * 8 / 14; // the mark's minus : head ratio
+      rows.push({ x: ILL.x0 + ILL.barH + 2 * ILL.gap + b.len + ILL.gap, y: y + (ILL.barH - mh) / 2, w: ILL.barH * 12 / 14 * 1.5, h: mh, fill: ORANGE_DEEP });
+    }
     y += ILL.barH + ILL.gap;
   }
-  const illustration = `<g id="illustration">\n${rows.map((r) => `    <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${ILL.barH}" rx="${ILL.barH / 2}" fill="${r.fill}"/>`).join('\n')}\n  </g>`;
+  const illustration = `<g id="illustration">\n${rows.map((r) => `    <rect x="${r.x}" y="${+r.y.toFixed(3)}" width="${+r.w.toFixed(3)}" height="${+r.h.toFixed(3)}" rx="${+(Math.min(r.w, r.h) / 2).toFixed(3)}" fill="${r.fill}"/>`).join('\n')}\n  </g>`;
 
   const svg = (layers) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Unfollowr: see who doesn't follow you back on Instagram, no login">
 ${layers.join('\n')}

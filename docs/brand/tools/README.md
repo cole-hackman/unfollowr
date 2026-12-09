@@ -14,11 +14,11 @@ BRAND_DEPS=/tmp/brand-deps node docs/brand/tools/build-all.cjs
 
 ## The mark
 
-`mark-spec.cjs` holds the geometry and colours. Each row is an account: a
-dot (avatar) and a bar. The chosen candidate, `ghost`, drops the middle dot:
-the account that no longer follows back. `drop` (the middle row slides out,
-Track Toolkit's move) is the runner-up, rendered to `../preview/mark-alt.svg`.
-Change `CHOSEN` and rebuild to swap.
+`mark-spec.cjs` holds the geometry and colours. Every piece is a pill. The
+chosen candidate, `person`, is an account (head and shoulders) with a minus:
+unfollow. `lists` (who you follow against who follows back, one missing) is
+the runner-up, rendered to `../preview/mark-alt.svg`. Change `CHOSEN` and
+rebuild to swap.
 
 Colours: brand blue `#2563EB` (the site's `--primary`), deep `#1D4ED8`, ink
 `#111827` (`--text`). Paper `#FAFBFC` and night `#0E121A` are preview
