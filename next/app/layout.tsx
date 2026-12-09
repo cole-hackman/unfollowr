@@ -55,6 +55,7 @@ import "./globals.css";
 import Script from "next/script";
 import { AppChrome } from "@/components/AppChrome";
 import { PageViewTracker } from "@/components/PageViewTracker";
+import { WebVitalsReporter } from "@/components/WebVitalsReporter";
 
 // FAQ data for JSON-LD schema - must match visible FAQ content exactly
 const faqSchemaData = [
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-[color:var(--bg)] text-[color:var(--text)]">
         <PageViewTracker />
+        <WebVitalsReporter />
         <Script id="webpage-schema" type="application/ld+json" strategy="beforeInteractive">
           {JSON.stringify({
             "@context": "https://schema.org",
