@@ -14,10 +14,10 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 1. Cole: rotate the Neon password (plan step 5), and accept the SWA admin
    invitation (GitHub login, expires 2026-12-16) to open `/admin`.
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
-3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Parser foundation
-   shipped (#17, live 2026-12-09). Next roadmap items: quick fixes (mutuals
-   list, persisted marks, keep list, pagination), then snapshot diff.
-   Cole's open questions are at the end of the plan.
+3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Shipped and live
+   2026-12-09: parser foundation (#17) and results quick fixes (#22). Next:
+   snapshot diff ("unfollowed you since last export", local only). Cole's
+   open questions are at the end of the plan.
 
 ## Decisions
 
@@ -48,6 +48,7 @@ Older decisions, equally binding: docs/decisions.md (9 entries)
 - Export parsing lives in `next/lib/parse/instagram.ts`; its fixture tests
   (`npm test`, vitest) run in `frontend.yml` before the build. Add a fixture
   for every new export shape. Results items now carry `followedAt` (seconds).
+  Marks and keep list: localStorage via `next/lib/savedLists.ts`.
 - `tests/test_wsgi.py` runs in `backend.yml`; keep it passing. It pins the
   CORS allowlist, the `/` route and that legacy routes stay unserved.
 
