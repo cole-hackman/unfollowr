@@ -17,7 +17,8 @@ _CACHE: Dict[str, Any] = {}
 _LOCK = threading.Lock()
 _TTL_SECONDS = 300
 
-_RANGES = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "28d": timedelta(days=28)}
+# "all" is capped at the workspace retention (30 days on tracktoolkit-logs).
+_RANGES = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "28d": timedelta(days=28), "all": timedelta(days=30)}
 
 # Always On pings and scanner probes are excluded: they are not user traffic.
 _REQUESTS_QUERY = """
