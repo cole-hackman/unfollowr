@@ -14,15 +14,20 @@ azure-core==1.41.0
     #   azure-identity
     #   azure-monitor-opentelemetry
     #   azure-monitor-opentelemetry-exporter
+    #   azure-monitor-query
     #   msrest
 azure-core-tracing-opentelemetry==1.0.0b13
     # via azure-monitor-opentelemetry
 azure-identity==1.25.3
-    # via azure-monitor-opentelemetry-exporter
+    # via
+    #   azure-monitor-opentelemetry-exporter
+    #   repl-nix-workspace
 azure-monitor-opentelemetry==1.8.10
     # via repl-nix-workspace
 azure-monitor-opentelemetry-exporter==1.0.0b57
     # via azure-monitor-opentelemetry
+azure-monitor-query==2.0.0
+    # via repl-nix-workspace
 babel==2.17.0
     # via courlan
 beautifulsoup4==4.13.4
@@ -97,7 +102,7 @@ googleapis-common-protos==1.70.0
     # via
     #   google-api-core
     #   grpcio-status
-greenlet==3.2.3 ; (python_full_version < '3.14' and platform_machine == 'AMD64') or (python_full_version < '3.14' and platform_machine == 'WIN32') or (python_full_version < '3.14' and platform_machine == 'aarch64') or (python_full_version < '3.14' and platform_machine == 'amd64') or (python_full_version < '3.14' and platform_machine == 'ppc64le') or (python_full_version < '3.14' and platform_machine == 'win32') or (python_full_version < '3.14' and platform_machine == 'x86_64')
+greenlet==3.2.3 ; python_full_version < '3.14' and (platform_machine == 'AMD64' or platform_machine == 'WIN32' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'ppc64le' or platform_machine == 'win32' or platform_machine == 'x86_64')
     # via sqlalchemy
 grpcio==1.74.0
     # via
@@ -126,7 +131,9 @@ idna==3.10
     #   httpx
     #   requests
 isodate==0.7.2
-    # via msrest
+    # via
+    #   azure-monitor-query
+    #   msrest
 itsdangerous==2.2.0
     # via flask
 jinja2==3.1.6
@@ -330,6 +337,7 @@ typing-extensions==4.14.1
     #   anyio
     #   azure-core
     #   azure-identity
+    #   azure-monitor-query
     #   beautifulsoup4
     #   google-genai
     #   google-generativeai
