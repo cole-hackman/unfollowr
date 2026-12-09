@@ -63,7 +63,7 @@ scoped to `rg-unfollowr` only (the backend deploy touches only the web app,
 not `tracktoolkit-plan`). Done when a no-op commit to each path deploys and
 the live site still passes the checks above.
 
-### 4. Small backend fixes — Claude, one PR
+### 4. Small backend fixes — DONE 2026-12-09
 
 - Remove `https://unfollowr.com` / `https://www.unfollowr.com` from
   `ALLOWED_ORIGINS` (`analytics_api.py:26-27`). Not Cole's domain.

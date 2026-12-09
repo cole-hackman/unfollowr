@@ -37,6 +37,14 @@ if _APPINSIGHTS:
 app = Flask(__name__)
 app.register_blueprint(analytics_api)
 
+
+@app.get("/")
+def root():
+    # App Service "Always On" pings / every few minutes. Without this route
+    # each ping logged as a failed 404 in App Insights (~9,000 a month),
+    # burying the real failure rate.
+    return "ok", 200, {"Content-Type": "text/plain"}
+
 # Instrument THIS app instance explicitly.
 #
 # configure_azure_monitor() enables Flask auto-instrumentation by replacing the

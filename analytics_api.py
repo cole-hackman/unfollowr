@@ -23,8 +23,6 @@ analytics_api = Blueprint("analytics_api", __name__)
 ALLOWED_ORIGINS = {
     "https://unfollowr.app",
     "https://www.unfollowr.app",
-    "https://unfollowr.com",
-    "https://www.unfollowr.com",
     "http://localhost:3001",  # dev only
     "http://localhost:5000",  # dev only
 }
