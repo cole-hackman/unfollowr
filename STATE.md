@@ -16,10 +16,14 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 
 ## Decisions
 
-Older decisions, equally binding: docs/decisions.md (8 entries)
+Older decisions, equally binding: docs/decisions.md (9 entries)
 
 ## Landmines
 
+- Admin dashboard (`docs/plans/2026-12-09-admin-dashboard.md`): `/admin` needs
+  SWA role `admin`; dashboard key = `ADMIN_SECRET`, kept in localStorage. API
+  latency uses the app's managed identity (Monitoring Reader on
+  `unfollowr-insights` only) via `APPINSIGHTS_RESOURCE_ID`.
 - The deploy identity can only sign in from `refs/heads/main` of
   `cole-hackman/unfollowr`; PR runs build and check but never deploy. Roles:
   Website Contributor on `unfollowr-api`, Contributor on `unfollowr-web`.
