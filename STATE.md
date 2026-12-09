@@ -14,9 +14,10 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 1. Cole: rotate the Neon password (plan step 5), and accept the SWA admin
    invitation (GitHub login, expires 2026-12-16) to open `/admin`.
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
-3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Next build is the
-   parser foundation (ZIP, all followers parts, timestamps, fixtures);
-   Cole's open questions are at its end.
+3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Parser foundation
+   shipped (#17, live 2026-12-09). Next roadmap items: quick fixes (mutuals
+   list, persisted marks, keep list, pagination), then snapshot diff.
+   Cole's open questions are at the end of the plan.
 
 ## Decisions
 
@@ -44,6 +45,9 @@ Older decisions, equally binding: docs/decisions.md (9 entries)
   for Unfollowr's sake; never touch `rg-tracktoolkit` resources.
 - `ADMIN_SECRET` unset on `unfollowr-api` (admin KPIs 403). Neon password
   needs rotating. Both are Cole's to do; never paste values in chat.
+- Export parsing lives in `next/lib/parse/instagram.ts`; its fixture tests
+  (`npm test`, vitest) run in `frontend.yml` before the build. Add a fixture
+  for every new export shape. Results items now carry `followedAt` (seconds).
 - `tests/test_wsgi.py` runs in `backend.yml`; keep it passing. It pins the
   CORS allowlist, the `/` route and that legacy routes stay unserved.
 
