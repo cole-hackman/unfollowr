@@ -15,9 +15,9 @@ Entra app `unfollowr-github-deploy`. Finish plan:
    invitation (GitHub login, expires 2026-12-16) to open `/admin`.
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
 3. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Live 2026-12-09:
-   parser (#17), results fixes (#22), snapshot diff (#24). Next: extra lists
-   (pending requests, recently unfollowed), then TikTok/Threads once Cole
-   has real exports. Cole's open questions are at the end of the plan.
+   parser (#17), results fixes (#22), snapshot diff (#24), sent requests and
+   recent unfollows (#26). Next: TikTok/Threads, which need Cole's real
+   exports (open question 4 at the end of the plan).
 
 ## Decisions
 
@@ -47,8 +47,9 @@ Older decisions, equally binding: docs/decisions.md (9 entries)
   needs rotating. Both are Cole's to do; never paste values in chat.
 - Export parsing lives in `next/lib/parse/instagram.ts`; its fixture tests
   (`npm test`, vitest) run in `frontend.yml` before the build; add a fixture
-  per new export shape. Marks, keep list, follower snapshot live in
-  localStorage (`lib/savedLists.ts`, `lib/snapshot.ts`); samples never save.
+  per export shape (pending/recent-unfollow shapes are unverified guesses).
+  Marks, keep list, snapshot: localStorage (`lib/savedLists.ts`,
+  `lib/snapshot.ts`); samples never save.
 - `tests/test_wsgi.py` runs in `backend.yml`; keep it passing. It pins the
   CORS allowlist, the `/` route and that legacy routes stay unserved.
 
