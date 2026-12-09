@@ -46,7 +46,7 @@ Older decisions, equally binding: docs/decisions.md (9 entries)
   needs rotating. Both are Cole's to do; never paste values in chat.
 - Export parsing lives in `next/lib/parse/instagram.ts`; its fixture tests
   (`npm test`, vitest) run in `frontend.yml` before the build; add a fixture
-  per export shape (pending/recent-unfollow shapes are unverified guesses).
+  per export shape. JSON checked on a real export (2026-12-09); HTML is not.
   Marks, keep list, snapshot: localStorage (`lib/savedLists.ts`,
   `lib/snapshot.ts`); samples never save.
 - `tests/test_wsgi.py` runs in `backend.yml`; keep it passing. It pins the
