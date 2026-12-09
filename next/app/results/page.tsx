@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/Input";
 import {
   Users,
   UserMinus,
+  UserX,
+  Sparkle,
   UserPlus,
   Search,
   LayoutGrid,
@@ -21,12 +23,14 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { KEEP_KEY, MARKED_KEY, formatFollowedAt, loadSet, updateSet } from "@/lib/savedLists";
+import { DIFF_KEY, clearSnapshot, type FollowerDiff } from "@/lib/snapshot";
+import { DiffBanner } from "@/components/results/DiffBanner";
 
 const PAGE_SIZE = 50;
 
 type Item = { username: string; followedAt?: number; score?: number; tags?: string[]; customTags?: string[]; unfollowed?: boolean };
 
-type TabKey = "don't follow back" | "fans" | "mutuals";
+type TabKey = "don't follow back" | "fans" | "mutuals" | "unfollowed you" | "new followers";
 
 function readStableCounts(): { following: number; followers: number; nonfollowers: number; fans: number; mutuals: number } {
   try {
@@ -64,6 +68,15 @@ export default function ResultsPage() {
   const [marked, setMarked] = useState<Set<string>>(() => new Set());
   const [keep, setKeep] = useState<Set<string>>(() => new Set());
   const [page, setPage] = useState(0);
+  const [diff, setDiff] = useState<FollowerDiff | null>(null);
+  const [snapshotForgotten, setSnapshotForgotten] = useState(false);
+  const hasComparison = !!diff && diff.since !== null;
+  // A shared or bookmarked link can name a changes tab when this session has no comparison.
+  useEffect(() => {
+    if (mounted && !hasComparison && (activeTab === "unfollowed you" || activeTab === "new followers")) {
+      setActiveTab("don't follow back");
+    }
+  }, [mounted, hasComparison, activeTab]);
   const [confirm, setConfirm] = useState<{ open: boolean; usernames: string[] }>({ open: false, usernames: [] });
   const [toast, setToast] = useState<{ show: boolean; count: number; usernames: string[]; timer?: number }>({ show: false, count: 0, usernames: [] });
 
@@ -88,6 +101,10 @@ export default function ResultsPage() {
   useEffect(() => {
     setMarked(loadSet(MARKED_KEY));
     setKeep(loadSet(KEEP_KEY));
+    try {
+      const raw = sessionStorage.getItem(DIFF_KEY);
+      setDiff(raw ? (JSON.parse(raw) as FollowerDiff) : null);
+    } catch {}
     setMounted(true);
   }, []);
 
@@ -100,12 +117,15 @@ export default function ResultsPage() {
       } else if (activeTab === "fans") {
         const rraw = sessionStorage.getItem("unfollowr-items-reverse");
         setItems(rraw ? JSON.parse(rraw) : []);
-      } else {
+      } else if (activeTab === "mutuals") {
         const mraw = sessionStorage.getItem("unfollowr-items-mutuals");
         setItems(mraw ? JSON.parse(mraw) : []);
+      } else {
+        const names = activeTab === "unfollowed you" ? diff?.lost : diff?.gained;
+        setItems((names ?? []).map(username => ({ username })));
       }
     } catch {}
-  }, [activeTab]);
+  }, [activeTab, diff]);
 
   // URL params → state (once)
   useEffect(() => {
@@ -117,7 +137,7 @@ export default function ResultsPage() {
       const q = params.get("q");
       if (letter) setAlpha(letter);
       if (v === "list" || v === "grid2" || v === "grid3") setView(v);
-      if (t === "fans" || t === "mutuals") setActiveTab(t);
+      if (t === "fans" || t === "mutuals" || t === "unfollowed you" || t === "new followers") setActiveTab(t);
       else if (t === "don't follow back" || t === "dont-follow-back") setActiveTab("don't follow back");
       if (q) setQuery(q);
     } catch {}
@@ -324,12 +344,27 @@ export default function ResultsPage() {
         </div>
       </div>
 
-      {/* Tab bar: Don't follow back | Your fans | Mutuals */}
+      {diff && (
+        <DiffBanner
+          diff={diff}
+          followerCount={stableCounts.followers}
+          forgotten={snapshotForgotten}
+          onShowLost={() => setActiveTab("unfollowed you")}
+          onShowGained={() => setActiveTab("new followers")}
+          onForget={() => { clearSnapshot(); setSnapshotForgotten(true); }}
+        />
+      )}
+
+      {/* Tab bar: Don't follow back | Your fans | Mutuals (+ changes since last upload) */}
       <div className="flex gap-1 border-b-[1.5px] border-[color:var(--border)] mb-5 overflow-x-auto">
         {([
           { key: "don't follow back" as TabKey, icon: UserMinus, label: "Don't follow back", count: stableCounts.nonfollowers },
           { key: "fans" as TabKey, icon: UserPlus, label: "Your fans", count: stableCounts.fans },
           { key: "mutuals" as TabKey, icon: TrendingUp, label: "Mutuals", count: stableCounts.mutuals },
+          ...(hasComparison ? [
+            { key: "unfollowed you" as TabKey, icon: UserX, label: "Unfollowed you", count: diff!.lost.length },
+            { key: "new followers" as TabKey, icon: Sparkle, label: "New followers", count: diff!.gained.length },
+          ] : []),
         ]).map((tab) => (
           <button
             key={tab.key}
