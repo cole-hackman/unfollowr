@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Unfollowr">
-  <rect x="4" y="4" width="10" height="10" rx="5" fill="#2563EB"/>
-  <rect x="19" y="4" width="25" height="10" rx="5" fill="#2563EB"/>
-  <rect x="19" y="19" width="25" height="10" rx="5" fill="#2563EB"/>
-  <rect x="4" y="34" width="10" height="10" rx="5" fill="#2563EB"/>
-  <rect x="19" y="34" width="25" height="10" rx="5" fill="#2563EB"/>
+  <rect x="9" y="7" width="14" height="14" rx="7" fill="#2563EB"/>
+  <rect x="4" y="25" width="24" height="16" rx="8" fill="#2563EB"/>
+  <rect x="32" y="19" width="12" height="8" rx="4" fill="#2563EB"/>
 </svg>
