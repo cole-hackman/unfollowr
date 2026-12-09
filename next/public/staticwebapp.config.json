@@ -9,7 +9,23 @@
     "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://api.unfollowr.app;"
   },
 
+  "routes": [
+    { "route": "/admin", "allowedRoles": ["admin"] },
+    { "route": "/admin/*", "allowedRoles": ["admin"] },
+    { "route": "/admin.html", "allowedRoles": ["admin"] },
+    { "route": "/admin.txt", "allowedRoles": ["admin"] },
+    { "route": "/_next/static/chunks/app/admin/*", "allowedRoles": ["admin"] }
+  ],
+
   "responseOverrides": {
+    "401": {
+      "rewrite": "/404.html",
+      "statusCode": 404
+    },
+    "403": {
+      "rewrite": "/404.html",
+      "statusCode": 404
+    },
     "404": {
       "rewrite": "/404.html",
       "statusCode": 404
