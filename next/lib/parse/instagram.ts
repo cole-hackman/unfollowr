@@ -19,7 +19,12 @@ const RESERVED = new Set([
   "download", "locations", "emails", "n", "policies",
 ]);
 
-const isLikelyUsername = (u: string) => /^[a-z0-9._]{1,30}$/.test(u) && !RESERVED.has(u);
+// Instagram writes "__deleted__<id>" in place of deleted or deactivated accounts: there is no
+// profile to open or unfollow, so they are dropped from every list.
+const isDeletedPlaceholder = (u: string) => u.startsWith("__deleted__");
+
+const isLikelyUsername = (u: string) =>
+  /^[a-z0-9._]{1,30}$/.test(u) && !RESERVED.has(u) && !isDeletedPlaceholder(u);
 
 function basename(path: string): string {
   return path.split(/[\\/]/).pop()!.toLowerCase();
