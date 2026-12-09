@@ -7,7 +7,10 @@ export type Entry = { username: string; followedAt?: number };
 export type ParsedExport = { followers: Entry[]; following: Entry[]; format: "JSON" | "HTML" };
 export type Analysis = { nonFollowers: Entry[]; fans: Entry[]; mutuals: Entry[] };
 
-type ListKind = "followers" | "following";
+type ListKind = "followers" | "following" | "pending" | "recentlyUnfollowed";
+
+/** Lists beyond followers/following that the export also carries. */
+export type ExtraLists = { pending: Entry[]; recentlyUnfollowed: Entry[] };
 
 const RESERVED = new Set([
   "accounts", "about", "explore", "developer", "developers", "legal", "directory", "subscriptions",
@@ -26,13 +29,15 @@ function basename(path: string): string {
 export function listKind(path: string): ListKind | null {
   const name = basename(path);
   if (!/\.(json|html?)$/.test(name)) return null;
+  if (name.startsWith("pending_follow_requests")) return "pending";
+  if (name.startsWith("recently_unfollowed")) return "recentlyUnfollowed";
   const hasFollowers = name.includes("followers");
   const hasFollowing = name.includes("following");
   if (hasFollowers === hasFollowing) return null; // neither, or a combined file we don't understand
   return hasFollowers ? "followers" : "following";
 }
 
-/** Extract only the followers/following files from an export ZIP, skipping media. */
+/** Extract only the relationship list files from an export ZIP, skipping media. */
 export function unzipRelevant(bytes: Uint8Array): SourceFile[] {
   const entries = unzipSync(bytes, { filter: (f) => listKind(f.name) !== null });
   const decoder = new TextDecoder("utf-8");
@@ -73,6 +78,10 @@ function jsonRecords(data: unknown): any[] {
       const v = (data as Record<string, unknown>)[key];
       if (Array.isArray(v)) return v;
     }
+    // Other lists use their own wrapper key (e.g. relationships_follow_requests_sent): take the
+    // first array, since Instagram renames these without notice.
+    const first = Object.values(data as Record<string, unknown>).find(Array.isArray);
+    if (first) return first as any[];
   }
   return [];
 }
@@ -87,6 +96,11 @@ function parseJsonList(text: string): Entry[] {
   const out: Entry[] = [];
   for (const rec of jsonRecords(data)) {
     const items: any[] = Array.isArray(rec?.string_list_data) ? rec.string_list_data : [];
+    if (!items.length && Array.isArray(rec?.label_values)) {
+      const entry = fromLabelValues(rec.label_values, rec?.timestamp);
+      if (entry) out.push(entry);
+      continue;
+    }
     for (const item of items.length ? items : [{}]) {
       // The profile URL is the most reliable source. Followers files also carry the username in
       // `value`; newer following.json files carry it in `title` instead.
@@ -98,6 +112,20 @@ function parseJsonList(text: string): Entry[] {
     }
   }
   return out;
+}
+
+/**
+ * Newer exports store some lists as `label_values: [{label, value, href?}]` with labels in the
+ * account's language, so the username is found by URL first, then by a "user"-like label.
+ * Unverified against a real export: keep it lenient.
+ */
+function fromLabelValues(pairs: any[], recTimestamp?: unknown): Entry | null {
+  let username: string | null = null;
+  let ts: number | undefined = typeof recTimestamp === "number" && recTimestamp > 0 ? recTimestamp : undefined;
+  for (const p of pairs) username ??= usernameFromHref(p?.href) ?? usernameFromHref(p?.value);
+  for (const p of pairs) if (!username && /user/i.test(String(p?.label ?? ""))) username = usernameFromText(p?.value);
+  for (const p of pairs) if (!ts && typeof p?.timestamp_value === "number") ts = p.timestamp_value;
+  return username ? { username, followedAt: ts } : null;
 }
 
 function parseHtmlList(html: string): Entry[] {
@@ -158,6 +186,15 @@ function parseList(files: SourceFile[], kind: ListKind): { entries: Entry[]; use
   if (json.length) return { entries: json, usedJson: true };
   const html = dedupe(mine.filter((f) => /\.html?$/i.test(f.name)).flatMap((f) => parseHtmlList(f.text)));
   return { entries: html, usedJson: false };
+}
+
+/** Pending follow requests you sent, and profiles you recently unfollowed. Empty when absent. */
+export function parseExtras(files: SourceFile[]): ExtraLists {
+  const byNameSorted = (e: Entry[]) => e.sort((a, b) => a.username.localeCompare(b.username));
+  return {
+    pending: byNameSorted(parseList(files, "pending").entries),
+    recentlyUnfollowed: byNameSorted(parseList(files, "recentlyUnfollowed").entries),
+  };
 }
 
 export function parseInstagram(files: SourceFile[]): ParsedExport {

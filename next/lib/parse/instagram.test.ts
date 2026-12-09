@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { analyze, parseInstagram, unzipRelevant, type SourceFile } from "./instagram";
+import { analyze, parseExtras, parseInstagram, unzipRelevant, type SourceFile } from "./instagram";
 
 const FIX = join(__dirname, "__fixtures__", "instagram");
 const PUBLIC = join(__dirname, "..", "..", "public");
@@ -77,7 +77,7 @@ describe("parseInstagram (HTML)", () => {
 });
 
 describe("unzipRelevant", () => {
-  it("pulls only followers/following files out of an export ZIP", () => {
+  it("pulls only the relationship lists out of an export ZIP", () => {
     const root = "connections/followers_and_following/";
     const zip = zipSync({
       [root + "followers_1.json"]: strToU8(fixture("followers_1.json").text),
@@ -87,8 +87,46 @@ describe("unzipRelevant", () => {
       "media/posts/photo.jpg": new Uint8Array(1024),
     });
     const files = unzipRelevant(zip);
-    expect(files.map((f) => f.name).sort()).toEqual(["followers_1.json", "followers_2.json", "following.json"]);
+    expect(files.map((f) => f.name).sort()).toEqual([
+      "followers_1.json", "followers_2.json", "following.json", "pending_follow_requests.json",
+    ]);
     const result = analyze(parseInstagram(files));
     expect(usernames(result.nonFollowers)).toEqual(["dave_test", "erin_test"]);
+  });
+});
+
+describe("parseExtras", () => {
+  it("reads pending requests and recently unfollowed profiles with dates", () => {
+    const extras = parseExtras([
+      fixture("pending_follow_requests.json"),
+      fixture("recently_unfollowed_profiles.json"),
+      fixture("followers_1.json"),
+    ]);
+    expect(extras.pending).toEqual([{ username: "pending_test", followedAt: 1700000400 }]);
+    expect(extras.recentlyUnfollowed).toEqual([
+      { username: "gone_test", followedAt: 1700000500 },
+      { username: "left_test", followedAt: 1700000600 },
+    ]);
+  });
+
+  it("accepts the label_values shape", () => {
+    const extras = parseExtras([fixture("pending_follow_requests_labels.json", "pending_follow_requests.json")]);
+    expect(usernames(extras.pending)).toEqual(["label_test", "labeltext_test"]);
+    expect(extras.pending.find((e) => e.username === "label_test")?.followedAt).toBe(1700000700);
+  });
+
+  it("is empty when the export lacks them, and they never leak into followers", () => {
+    const files = [fixture("followers_1.json"), fixture("following.json"), fixture("pending_follow_requests.json")];
+    expect(parseExtras(files.slice(0, 2))).toEqual({ pending: [], recentlyUnfollowed: [] });
+    expect(usernames(parseInstagram(files).followers)).not.toContain("pending_test");
+  });
+
+  it("are pulled out of the ZIP", () => {
+    const zip = zipSync({
+      "connections/followers_and_following/pending_follow_requests.json": strToU8(fixture("pending_follow_requests.json").text),
+      "connections/followers_and_following/recently_unfollowed_profiles.json": strToU8(fixture("recently_unfollowed_profiles.json").text),
+      "media/photo.jpg": new Uint8Array([1, 2, 3]),
+    });
+    expect(unzipRelevant(zip).map((f) => f.name).sort()).toEqual(["pending_follow_requests.json", "recently_unfollowed_profiles.json"]);
   });
 });
