@@ -32,7 +32,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/favicon.webp",
+        url: "/brand/og-image.png",
         width: 1200,
         height: 630,
         alt: "Unfollowr - Instagram Unfollowers Tracker"
@@ -44,7 +44,7 @@ export const metadata = {
     title: "Instagram Unfollowers Tracker — Free, No Login | Unfollowr",
     description:
       "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline\u2014no login, 100% private.",
-    images: ["/favicon.webp"]
+    images: ["/brand/og-image.png"]
   },
   verification: {
     google: "O0MJUk7yjFtJMun5hsE-ZaV87yNPEAmidP6JjidrAY8"
@@ -69,8 +69,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="antialiased">
       <head>
-        <link rel="icon" href="/favicon.webp" type="image/webp" />
-        <link rel="apple-touch-icon" href="/favicon.webp" />
+        <link rel="icon" href="/brand/mark.svg" type="image/svg+xml" />
+        <link rel="icon" href="/brand/icon-192.png" type="image/png" sizes="192x192" />
+        <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
         <link
           rel="preconnect"
           href="https://fonts.googleapis.com"
