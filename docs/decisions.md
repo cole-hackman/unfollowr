@@ -63,3 +63,9 @@ Moved word for word from STATE.md on 2026-12-09. Equally binding.
    (`[Credential Materialization]`). Running it locally keeps the Neon role
    password out of the transcript, which is the better outcome anyway. Claude
    verifies the resulting file.
+
+8. **2026-12-09 — Render services stay suspended, not deleted.** Both
+   `unfollowr-backend` and `unfollowr-frontend` were suspended after the
+   Azure deploy pipeline was verified. Deletion was offered and declined:
+   suspended costs nothing on the free plan and keeps a one-click rollback.
+   *(Cole's call — do not delete without asking.)*
