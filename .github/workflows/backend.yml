@@ -1,0 +1,79 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - wsgi.py
+      - analytics_api.py
+      - "lib/**"
+      - requirements.txt
+      - .github/workflows/backend.yml
+  pull_request:
+    paths:
+      - wsgi.py
+      - analytics_api.py
+      - "lib/**"
+      - requirements.txt
+      - .github/workflows/backend.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Package only what wsgi.py serves; the legacy app.py is not deployed.
+      - name: Package
+        run: |
+          mkdir pkg
+          cp -r wsgi.py analytics_api.py lib requirements.txt pkg/
+          find pkg -name __pycache__ -prune -exec rm -rf {} +
+
+      - name: Import check
+        working-directory: pkg
+        run: |
+          pip install -q -r requirements.txt
+          python -c "import wsgi; rules={r.rule for r in wsgi.app.url_map.iter_rules()}; assert '/api/analytics/event' in rules, rules; print(sorted(rules))"
+
+      - name: Zip
+        run: cd pkg && find . -name __pycache__ -prune -exec rm -rf {} + && zip -qr ../backend.zip .
+
+      - name: Azure login
+        if: github.event_name != 'pull_request'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # SCM_DO_BUILD_DURING_DEPLOYMENT=true on the app: Oryx installs requirements.txt.
+      - name: Deploy to App Service
+        if: github.event_name != 'pull_request'
+        run: az webapp deploy -g rg-unfollowr -n unfollowr-api --type zip --src-path backend.zip --timeout 900000
+
+      - name: Smoke test
+        if: github.event_name != 'pull_request'
+        run: |
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS \
+              -H 'Origin: https://www.unfollowr.app' \
+              -H 'Access-Control-Request-Method: POST' \
+              https://api.unfollowr.app/api/analytics/event)
+            echo "preflight $code"; [ "$code" = 204 ] && exit 0; sleep 15
+          done
+          exit 1

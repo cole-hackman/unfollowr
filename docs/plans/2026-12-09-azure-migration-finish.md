@@ -45,7 +45,7 @@ Then at name.com add **TXT `@` = <token>**, TTL 300. Leave the ANAME alone.
 deleted the `www` and apex records. Done when `hostname show` says `Ready`
 and `curl -sI https://unfollowr.app/` returns 200 with `ssl_verify_result 0`.
 
-### 2. Get the deployed code onto GitHub — Claude, needs a ship policy
+### 2. Get the deployed code onto GitHub — DONE 2026-12-09 (PR #4)
 
 Local `main` is **10 commits ahead** of `origin/main` (Phases 0–5, including
 `wsgi.py`, `next/public/staticwebapp.config.json`, the pinned
@@ -53,7 +53,7 @@ Local `main` is **10 commits ahead** of `origin/main` (Phases 0–5, including
 exists only on this laptop. Merge `origin/main` in, open one PR, merge it.
 The repo has no `CLAUDE.md` and no ship policy; proposed policy below.
 
-### 3. CI/CD — Claude
+### 3. CI/CD — DONE 2026-12-09 (see STATE.md for verification)
 
 Deploys are manual from this machine. Add the two path-filtered workflows
 from plan §7 (`frontend.yml` → SWA, `backend.yml` → `unfollowr-api`) with

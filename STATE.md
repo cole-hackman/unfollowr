@@ -2,18 +2,19 @@
 
 ## Now (2026-12-09)
 
-Unfollowr has been on Azure since 2026-09-23: `www.unfollowr.app` → Static
-Web App `unfollowr-web`, `api.unfollowr.app` → App Service `unfollowr-api` on
-`tracktoolkit-plan` B1, data on Neon. The finish plan is
-`docs/plans/2026-12-09-azure-migration-finish.md` (branch `docs/azure-finish`,
-worktree `../unfollowr-azure-finish`, not pushed). Full September history:
-`docs/log/2026-12.md`.
+Unfollowr has been on Azure since 2026-09-23: `www.unfollowr.app` and the
+apex → Static Web App `unfollowr-web`, `api.unfollowr.app` → App Service
+`unfollowr-api` on `tracktoolkit-plan` B1, data on Neon. Deploys now run from
+GitHub Actions (`.github/workflows/frontend.yml`, `backend.yml`) via OIDC as
+Entra app `unfollowr-github-deploy`. Finish plan:
+`docs/plans/2026-12-09-azure-migration-finish.md`. History: `docs/log/2026-12.md`.
 
 ## Next
 
-1. Push local `main` (10 commits of live Azure config exist only locally)
-   through a PR, after Cole approves a ship policy. Plan step 2.
-2. CI/CD with OIDC (plan step 3), then decommission Render (approval gate).
+1. Backend fixes (plan step 4): drop `unfollowr.com` from CORS, make
+   `GET /` return 200 so Always On pings stop logging as failures.
+2. Cole: set `ADMIN_SECRET`, rotate the Neon password (plan step 5).
+3. Decommission Render (approval gate, plan step 6).
 
 ## Decisions
 
@@ -21,10 +22,11 @@ Older decisions, equally binding: docs/decisions.md (7 entries)
 
 ## Landmines
 
-- Local `main` is 10 ahead / 3 behind `origin/main`. The code deployed to
-  Azure (`wsgi.py`, `next/public/staticwebapp.config.json`, pinned
-  `requirements.txt`) is not on GitHub.
-- No CI. Deploys are manual from this laptop.
+- The deploy identity can only sign in from `refs/heads/main` of
+  `cole-hackman/unfollowr`; PR runs build and check but never deploy. Roles:
+  Website Contributor on `unfollowr-api`, Contributor on `unfollowr-web`.
+- The backend package is only `wsgi.py`, `analytics_api.py`, `lib/`,
+  `requirements.txt`. A new top-level module must be added to `backend.yml`.
 - name.com edits once deleted the `www` and apex records (2026-09-23).
   Screenshot the record list before every DNS change.
 - Keep the TXT `@` record `_iao23ob39tsqksos6eigswz49h8jqbn` at name.com:
