@@ -38,7 +38,6 @@ attached_assets/
 
 # Local editor / agent files
 *.code-workspace
-claude.md
 
 # Misc
 *.tsbuildinfo
