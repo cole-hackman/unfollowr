@@ -1,5 +1,6 @@
 # Python
 .venv/
+.venv-check/
 __pycache__/
 *.py[cod]
 
