@@ -1,0 +1,68 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git stash drop *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(az * delete*)",
+      "Bash(az * deploy*)",
+      "Bash(az deploy*)",
+      "Bash(az deployment *)",
+      "Bash(az webapp *)",
+      "Bash(az staticwebapp *)",
+      "Bash(az appservice plan *)",
+      "Bash(az * appsettings *)",
+      "Bash(az *rg-tracktoolkit*)",
+      "Bash(az *tracktoolkit-plan*)",
+      "Bash(psql *)",
+      "mcp__plugin_neon_neon__add_*",
+      "mcp__plugin_neon_neon__call_api",
+      "mcp__plugin_neon_neon__complete_*",
+      "mcp__plugin_neon_neon__create_*",
+      "mcp__plugin_neon_neon__delete_*",
+      "mcp__plugin_neon_neon__deploy_function",
+      "mcp__plugin_neon_neon__disable_*",
+      "mcp__plugin_neon_neon__enable_realtime",
+      "mcp__plugin_neon_neon__finalize_branch_restore",
+      "mcp__plugin_neon_neon__prepare_*",
+      "mcp__plugin_neon_neon__presign_storage_object",
+      "mcp__plugin_neon_neon__provision_*",
+      "mcp__plugin_neon_neon__recover_project",
+      "mcp__plugin_neon_neon__register_functions_custom_domain",
+      "mcp__plugin_neon_neon__reset_*",
+      "mcp__plugin_neon_neon__restart_postgres_endpoint",
+      "mcp__plugin_neon_neon__restore_snapshot",
+      "mcp__plugin_neon_neon__revoke_credential",
+      "mcp__plugin_neon_neon__rotate_*",
+      "mcp__plugin_neon_neon__run_sql",
+      "mcp__plugin_neon_neon__run_sql_transaction",
+      "mcp__plugin_neon_neon__send_auth_test_email",
+      "mcp__plugin_neon_neon__set_*",
+      "mcp__plugin_neon_neon__start_postgres_endpoint",
+      "mcp__plugin_neon_neon__suspend_postgres_endpoint",
+      "mcp__plugin_neon_neon__update_*",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/scripts/check.sh)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
