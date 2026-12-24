@@ -182,8 +182,8 @@ export default function UnfollowerToolsSafetyGuide() {
               <div>
                 <h3 className="font-semibold text-green-800">Local Processing</h3>
                 <p className="mt-1 text-sm text-green-700">
-                  With tools like Unfollowr, your data is processed entirely in your browser. Nothing 
-                  is uploaded to any server, ensuring complete privacy.
+                  With tools like Unfollowr, your export is processed entirely in your browser. Your 
+                  files and the usernames in them are never uploaded.
                 </p>
               </div>
             </div>
