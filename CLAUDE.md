@@ -2,6 +2,10 @@
 
 State file: `STATE.md`. Decisions: `docs/decisions.md`.
 
+Read before changing behavior: `docs/PRODUCT.md`, `docs/DESIGN.md`,
+`docs/SECURITY.md`. Review rules: `REVIEW.md`. To check a change:
+`.claude/skills/verify/SKILL.md`.
+
 ## Ship policy (approved by Cole 2026-12-09)
 
 May do without asking:
