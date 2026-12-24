@@ -3,7 +3,7 @@
 Sources: `wsgi.py`, `analytics_api.py`, `lib/`, `next/lib/`,
 `next/public/staticwebapp.config.json`, `docs/decisions.md`. This describes
 intent and what the code was read to do; it is not an audit. The root
-`SECURITY.md` describes the older Flask app and has the reporting guidance.
+`SECURITY.md` is the public policy and says how to report a problem.
 
 - **Data we hold, and how sensitive:**
   - In the visitor's browser only: the parsed lists (`sessionStorage`), and
