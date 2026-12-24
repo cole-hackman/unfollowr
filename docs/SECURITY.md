@@ -10,8 +10,8 @@ intent and what the code was read to do; it is not an audit. The root
     the follower snapshot, keep list and marks (`localStorage`). These are
     other people's usernames, so treat them as personal data.
   - On the server (Postgres on Neon): usage events. The app sends counts,
-    timings, page path, referrer, time zone and language; the server adds the
-    browser's user agent on page views, a random session ID (a one-year
+    timings, page path, referring site, time zone and language; the server adds the
+    browser, OS and device type on page views, a random session ID (a 30-day
     cookie) and a hash of the IP address. A hashed IP is pseudonymous, not
     anonymous.
   - Secrets: `DATABASE_URL`, `ADMIN_SECRET`,
