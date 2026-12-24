@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/your%20data-never%20leaves%20the%20browser-2E7D32" alt="Your data never leaves the browser">
+  <img src="https://img.shields.io/badge/your%20export-never%20leaves%20the%20browser-2E7D32" alt="Your export never leaves the browser">
   <img src="https://img.shields.io/badge/Instagram%20login-not%20required-1D72F3" alt="No Instagram login required">
   <img src="https://img.shields.io/badge/Next.js-14-black?logo=next.js" alt="Next.js 14">
 </p>
@@ -85,7 +85,7 @@ detect.
 flowchart LR
     X[Instagram<br/>'Download your information'<br/>export] -->|drag and drop| B[Browser<br/>Next.js app]
     B -->|parse + cross-reference<br/>+ segment, on device| R[Non-followers · Fans · Mutuals]
-    B -.->|anonymous usage events only<br/>hashed IPs| F[Flask analytics service<br/>Postgres]
+    B -.->|usage events only<br/>no usernames| F[Flask analytics service<br/>Postgres]
 ```
 
 - **The live product is the Next.js app in `next/`.** Export files are parsed
@@ -95,9 +95,11 @@ flowchart LR
   into non-followers, fans, and mutuals. Each non-follower is segmented
   (brand, creator, spam, likely-friend) by a client-side heuristic over
   username and bio tokens in `next/lib/classify.ts`.
-- **The only data that leaves the browser** is anonymous usage analytics,
-  posted to a small Flask service that writes events to Postgres with hashed
-  IPs.
+- **The only data the app sends** is usage analytics: page views, result counts,
+  timings, page speed and error types, never usernames or file contents. A small
+  Flask service writes the events to Postgres with the browser's user agent, a
+  random ID from a cookie and a hash of the IP address. The
+  [privacy page](https://www.unfollowr.app/privacy) lists all of it.
 - **The previous generation is still in the repo:** a server-rendered Flask
   app (`app.py`, `templates/`) that parses uploads server-side with
   BeautifulSoup and classifies accounts with Gemini. The live product replaced
@@ -153,8 +155,8 @@ fans, mutuals, heuristic segmentation, filtering.
 - Anything that touches Instagram itself, official API or not. No login, no
   scraping, no automation. That constraint is the entire premise.
 - Unfollowing for you. The app tells you who; the tapping is yours.
-- Accounts or server-side history. Your data isn't stored, so there's nothing
-  to sync or leak.
+- Accounts or server-side history. Your export is never uploaded, so there is
+  no follower list on a server to sync or leak.
 
 ---
 
@@ -163,7 +165,7 @@ fans, mutuals, heuristic segmentation, filtering.
 **Local-first parsing instead of server processing.** The previous generation
 uploaded exports to Flask and classified accounts with Gemini. The rewrite
 moved parsing into the browser. What it bought: the privacy claim that
-differentiates the product, zero data liability, and nothing to scale. What
+differentiates the product, no follower data to protect, and nothing to scale. What
 it cost: the LLM classifier — sending follower lists to a server for Gemini
 would break the promise, so the live app uses a token-heuristic port that
 misclassifies more.

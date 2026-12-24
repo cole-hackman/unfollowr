@@ -59,7 +59,7 @@ import { WebVitalsReporter } from "@/components/WebVitalsReporter";
 
 // FAQ data for JSON-LD schema - must match visible FAQ content exactly
 const faqSchemaData = [
-  { question: "Is my Instagram data private and secure?", answer: "Yes. Unfollowr processes your files entirely in your browser. Nothing is uploaded to any server — your data stays on your device." },
+  { question: "Is my Instagram data private and secure?", answer: "Yes. Unfollowr processes your files entirely in your browser. Your files and the usernames in them are never uploaded. We do record basic usage data, such as page views and result counts; the privacy policy lists it." },
   { question: "How is this safer than other unfollower apps?", answer: "Most apps require your Instagram login, which risks your account. Unfollowr uses Instagram's official data export instead — no passwords, no API access, no account risk." },
   { question: "How do I download my Instagram data?", answer: "Go to Instagram Settings → Accounts Center → Your information and permissions → Download your information. Select Followers and Following in JSON or HTML format." },
   { question: "Do I need to log into Instagram to use this?", answer: "No. You never enter your Instagram credentials. You only upload the data export files that Instagram gives you." },
@@ -150,7 +150,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             step: [
               { "@type": "HowToStep", name: "Download your Instagram export", text: "Go to Instagram Settings → Accounts Center → Download your information. Select Followers and Following (JSON or HTML)." },
               { "@type": "HowToStep", name: "Upload files to Unfollowr", text: "Upload your Followers and Following files to Unfollowr. Processing happens in your browser only." },
-              { "@type": "HowToStep", name: "Local processing", text: "Unfollowr analyzes your data locally. Nothing is sent to any server." },
+              { "@type": "HowToStep", name: "Local processing", text: "Unfollowr analyzes your files in your browser. Your files and the usernames in them are never uploaded." },
               { "@type": "HowToStep", name: "See who doesn't follow you back", text: "View the list of accounts that don't follow you back, with optional categories and export." }
             ]
           })}
