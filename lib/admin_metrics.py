@@ -7,6 +7,7 @@ Everything here reads analytics_events. Metadata is sanitised on the way in
 import re
 from collections import Counter
 from typing import Any, Dict, Iterable, List, Optional
+from urllib.parse import urlsplit
 
 from psycopg2.extras import RealDictCursor
 
@@ -24,6 +25,17 @@ VITALS = {
 
 _SHORT = 64
 _PATH = 200
+
+# Numbers an analysis_run event may carry, with the largest value accepted.
+_RUN_NUMBERS = {
+    "parse_ms": 3_600_000,
+    "total_bytes": 2_000_000_000,
+    "file_count": 1000,
+    "accounts_count": 1_000_000_000,
+    "non_followers": 1_000_000_000,
+    "fans": 1_000_000_000,
+    "mutuals": 1_000_000_000,
+}
 
 
 def _num(value: Any, max_value: float) -> Optional[float]:
@@ -46,10 +58,20 @@ def _int(value: Any, max_value: int) -> Optional[int]:
     return int(number) if number is not None else None
 
 
-def sanitize_event_metadata(event_type: str, metadata: Dict[str, Any]) -> Dict[str, Any]:
-    """Keep only known keys with bounded values for the new event fields."""
-    clean = dict(metadata)
+def _origin(value: Any) -> Optional[str]:
+    """The site a referrer points at, without its path, query or login."""
+    try:
+        parsed = urlsplit(value if isinstance(value, str) else "")
+        host = parsed.hostname
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or not host:
+        return None
+    return f"{parsed.scheme}://{host}"[:_PATH]
 
+
+def sanitize_event_metadata(event_type: str, metadata: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep only the keys the app sends for this event, with bounded values."""
     if event_type == "web_vitals":
         clean = {"path": _text(metadata.get("path"), _PATH) or "/"}
         for name, (_, _, max_value) in VITALS.items():
@@ -67,16 +89,25 @@ def sanitize_event_metadata(event_type: str, metadata: Dict[str, Any]) -> Dict[s
         }
 
     if event_type == "page_view":
-        for key in ("tz", "lang"):
-            if key in clean:
-                clean[key] = _text(clean.get(key), _SHORT)
+        clean = {
+            "path": _text(metadata.get("path"), _PATH) or "/",
+            "referrer": _origin(metadata.get("referrer")),
+            "tz": _text(metadata.get("tz"), _SHORT),
+            "lang": _text(metadata.get("lang"), _SHORT),
+        }
+        return {key: value for key, value in clean.items() if value is not None}
 
     if event_type == "analysis_run":
-        for key, limit in (("parse_ms", 3_600_000), ("total_bytes", 2_000_000_000), ("file_count", 1000)):
-            if key in clean:
-                clean[key] = _int(clean.get(key), limit)
+        clean = {key: _int(metadata[key], limit) for key, limit in _RUN_NUMBERS.items() if key in metadata}
+        for key in ("export_format", "input"):
+            value = _text(metadata.get(key), _SHORT)
+            if value is not None:
+                clean[key] = value
+        if isinstance(metadata.get("ai_used"), bool):
+            clean["ai_used"] = metadata["ai_used"]
+        return clean
 
-    return clean
+    return {}
 
 
 # ---------------------------------------------------------------- devices
@@ -157,7 +188,8 @@ def _region_label(tz: str) -> str:
 def audience_breakdown(page_view_metadata: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
     devices, browsers, systems, regions, languages = Counter(), Counter(), Counter(), Counter(), Counter()
     for metadata in page_view_metadata:
-        parsed = parse_user_agent(str(metadata.get("user_agent") or ""))
+        # Rows from before the families were stored hold the whole user agent.
+        parsed = metadata if "device" in metadata else parse_user_agent(str(metadata.get("user_agent") or ""))
         devices[parsed["device"]] += 1
         browsers[parsed["browser"]] += 1
         systems[parsed["os"]] += 1
