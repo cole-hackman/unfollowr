@@ -5,7 +5,7 @@ from typing import Any, Dict
 
 from flask import Blueprint, abort, jsonify, make_response, request
 
-from lib.admin_metrics import get_performance, sanitize_event_metadata
+from lib.admin_metrics import get_performance, parse_user_agent, sanitize_event_metadata
 from lib.app_insights import get_latency
 from lib.input_validator import ValidationError, validator
 from lib.postgres_analytics import (
@@ -97,7 +97,7 @@ def analytics_event():
     metadata = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
     metadata = sanitize_event_metadata(event_type, metadata)
     if event_type == "page_view":
-        metadata["user_agent"] = request.headers.get("User-Agent", "")[:512]
+        metadata.update(parse_user_agent(request.headers.get("User-Agent", "")))
 
     ok, session_id, should_set_cookie = insert_event(request, event_type, metadata)
     is_production = os.environ.get("FLASK_ENV") != "development"
@@ -106,7 +106,7 @@ def analytics_event():
         response.set_cookie(
             "unfollowr_sid",
             session_id,
-            max_age=60 * 60 * 24 * 365,
+            max_age=60 * 60 * 24 * 30,  # covers the dashboard's 28-day period
             httponly=True,
             secure=is_production,  # HTTPS-only in production
             samesite="Lax",

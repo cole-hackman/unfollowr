@@ -97,7 +97,7 @@ flowchart LR
   username and bio tokens in `next/lib/classify.ts`.
 - **The only data the app sends** is usage analytics: page views, result counts,
   timings, page speed and error types, never usernames or file contents. A small
-  Flask service writes the events to Postgres with the browser's user agent, a
+  Flask service writes the events to Postgres with the browser type, a
   random ID from a cookie and a hash of the IP address. The
   [privacy page](https://www.unfollowr.app/privacy) lists all of it.
 - **The previous generation is still in the repo:** a server-rendered Flask
