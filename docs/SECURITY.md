@@ -47,7 +47,8 @@ intent and what the code was read to do; it is not an audit. The root
   - No user accounts, so no per-user access rules.
   - Anyone with access to the visitor's browser profile can read the saved
     lists. The results page can delete the snapshot.
-  - TODO(Cole): anything else accepted?
+  - Nothing else is accepted. A new risk goes to Cole first (assumed
+    2026-12-24).
 - **Changes that always need Cole:** anything that sends list contents off the
   device, a new served route, CORS or CSP changes, what analytics collects,
   database schema or data, `.github/workflows/`, DNS, Azure or Render
