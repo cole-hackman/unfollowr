@@ -17,7 +17,7 @@ app.py is untouched and still importable -- no redeploy required.
 
 import os
 
-from flask import Flask, request
+from flask import Flask, abort, request
 
 from analytics_api import analytics_api
 
@@ -35,6 +35,9 @@ if _APPINSIGHTS:
     configure_azure_monitor()
 
 app = Flask(__name__)
+# The largest event the app sends is well under 1 KB. A body sent without a
+# Content-Length is read only up to this size.
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024
 app.register_blueprint(analytics_api)
 
 
@@ -45,6 +48,13 @@ def _uniform_preflight():
     if request.method == "OPTIONS":
         return "", 204
     return None
+
+
+@app.before_request
+def _refuse_oversized_body():
+    # Runs before routing errors are raised, so every path answers alike.
+    if (request.content_length or 0) > app.config["MAX_CONTENT_LENGTH"]:
+        abort(413)
 
 
 @app.get("/")

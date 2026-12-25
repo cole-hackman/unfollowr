@@ -167,6 +167,54 @@ def test_admin_latency_with_secret_degrades_without_insights():
     assert r.get_json()["available"] is False
 
 
+class _CountingBody:
+    """A request body that records how much of it was read."""
+
+    def __init__(self, size):
+        self.left, self.read_bytes = size, 0
+
+    def read(self, size=-1):
+        size = self.left if size is None or size < 0 else min(size, self.left)
+        self.left -= size
+        self.read_bytes += size
+        return b" " * size
+
+    readline = read
+
+
+def _post_event(body, **environ):
+    return client.post(
+        "/api/analytics/event",
+        content_type="application/json",
+        headers={"Origin": "https://www.unfollowr.app"},
+        environ_overrides={"wsgi.input": body, **environ},
+    )
+
+
+def test_oversized_body_is_refused_before_it_is_read():
+    body = _CountingBody(5_000_000)
+    r = _post_event(body, CONTENT_LENGTH="5000000")
+    assert r.status_code == 413
+    assert body.read_bytes == 0
+    assert r.headers["Access-Control-Allow-Origin"] == "https://www.unfollowr.app"
+
+
+def test_body_without_a_length_stops_at_the_cap():
+    # Chunked upload: gunicorn sets wsgi.input_terminated and no length.
+    body = _CountingBody(5_000_000)
+    r = _post_event(body, CONTENT_LENGTH="", **{"wsgi.input_terminated": True})
+    assert r.status_code == 400
+    assert body.read_bytes <= wsgi.app.config["MAX_CONTENT_LENGTH"]
+
+
+def test_oversized_body_is_refused_the_same_way_on_every_path():
+    answers = {
+        (r.status_code, r.data)
+        for r in (client.post(path, data=b"x" * 20_000) for path in ADMIN_PATHS + ("/", "/api/definitely-missing"))
+    }
+    assert len(answers) == 1 and answers.pop()[0] == 413
+
+
 def test_all_time_range_is_accepted():
     from lib.postgres_analytics import parse_range
 
