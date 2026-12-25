@@ -7,6 +7,8 @@ import { trackEvent } from "@/lib/analytics";
 import { analyze, parseExtras, parseInstagram, readExportFiles } from "@/lib/parse/instagram";
 import { DIFF_KEY, diffFollowers, loadSnapshot, saveSnapshot, type FollowerDiff } from "@/lib/snapshot";
 
+const WHAT_TO_UPLOAD = "Upload the ZIP from Instagram, or the followers and following files inside it.";
+
 export function UploadCard() {
   const router = useRouter();
   const [drag, setDrag] = useState(false);
@@ -50,13 +52,17 @@ export function UploadCard() {
 
   function accept(files: FileList | null) {
     if (!files || !files.length) return;
-    setError(null);
-    setPhase("uploading");
-    setProgress(10);
     // Accept the export ZIP or the extracted JSON/HTML files; don't over-filter to avoid user confusion
     const list = Array.from(files).filter(f =>
       /json|html|zip/i.test(f.type) || /\.(json|html?|txt|zip)$/i.test(f.name)
     );
+    if (!list.length) {
+      setError(`We can't read ${files.length > 1 ? "these files" : "this file"}. ${WHAT_TO_UPLOAD}`);
+      return;
+    }
+    setError(null);
+    setPhase("uploading");
+    setProgress(10);
     setFiles(list);
     setTimeout(() => {
       // stay under cap until Analyze
@@ -113,7 +119,7 @@ export function UploadCard() {
         const missing = !parsed.followers.length && !parsed.following.length
           ? "followers or following"
           : !parsed.followers.length ? "followers" : "following";
-        setError(`We couldn't find your ${missing} list in ${files.length > 1 ? "these files" : "this file"}. Upload the ZIP from Instagram, or the followers and following files inside it.`);
+        setError(`We couldn't find your ${missing} list in ${files.length > 1 ? "these files" : "this file"}. ${WHAT_TO_UPLOAD}`);
         setPhase("idle");
         setProgress(0);
         return;
@@ -169,7 +175,10 @@ export function UploadCard() {
         file_count: files.length,
         total_bytes: realBytes,
       });
-      throw err;
+      // A damaged ZIP or an unreadable file: say so, and leave the card ready for another try.
+      setError(`We couldn't read ${files.length > 1 ? "these files" : "this file"}. ${WHAT_TO_UPLOAD}`);
+      setPhase("idle");
+      setProgress(0);
     } finally {
       analyzingRef.current = false;
     }
