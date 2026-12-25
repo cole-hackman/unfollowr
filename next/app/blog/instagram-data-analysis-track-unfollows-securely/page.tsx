@@ -1,17 +1,19 @@
-import { Metadata } from "next";
-import Script from "next/script";
+import { JsonLd } from "@/components/JsonLd";
+import { blogPostingSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Clock } from "lucide-react";
-import Image from "next/image";
+import { BlogImage } from "@/components/BlogImage";
 
-export const metadata: Metadata = {
-  title: "Instagram Data Analysis: Track Unfollows Securely in 2026 | Unfollowr",
+export const metadata = pageMeta({
+  title: "Instagram Data Analysis: Track Unfollows Securely in 2026",
   description: "Learn how to use Instagram's official data export feature to analyze followers safely without risking account security.",
-  alternates: { canonical: "/blog/instagram-data-analysis-track-unfollows-securely" },
-};
+  path: "/blog/instagram-data-analysis-track-unfollows-securely",
+  image: { url: "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg", width: 1280, height: 714, alt: "Woman downloading Instagram data in home office" },
+  publishedTime: "2026-04-05T08:00:00+08:00",
+});
 
 export default function Blog1Page() {
   return (
-    <>
+    <main>
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
           href="/blog" 
@@ -34,12 +36,12 @@ export default function Blog1Page() {
         </header>
 
         <div className="mb-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-          <Image 
-            src="/blog/Woman-downloading-Instagram-data-in-home-office.jpeg" 
-            alt="Woman downloading Instagram data in home office" 
-            width={1200} 
-            height={630} 
-            className="w-full h-auto object-cover"
+          <BlogImage
+            name="Woman-downloading-Instagram-data-in-home-office"
+            alt="Woman downloading Instagram data in home office"
+            width={1280}
+            height={714}
+            priority
           />
         </div>
 
@@ -132,12 +134,11 @@ export default function Blog1Page() {
           </p>
 
           <div className="my-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-            <Image 
-              src="/blog/Man-checking-Instagram-unfollows-spreadsheet.jpeg" 
-              alt="Man checking Instagram unfollows spreadsheet" 
-              width={1200} 
-              height={630} 
-              className="w-full h-auto object-cover"
+            <BlogImage
+              name="Man-checking-Instagram-unfollows-spreadsheet"
+              alt="Man checking Instagram unfollows spreadsheet"
+              width={1280}
+              height={714}
             />
           </div>
 
@@ -174,12 +175,11 @@ export default function Blog1Page() {
           </p>
 
           <div className="my-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-            <Image 
-              src="/blog/Infographic-secure-Instagram-unfollow-workflow.jpeg" 
-              alt="Infographic secure Instagram unfollow workflow" 
-              width={1200} 
-              height={630} 
-              className="w-full h-auto object-cover"
+            <BlogImage
+              name="Infographic-secure-Instagram-unfollow-workflow"
+              alt="Infographic secure Instagram unfollow workflow"
+              width={1073}
+              height={720}
             />
           </div>
 
@@ -257,24 +257,15 @@ export default function Blog1Page() {
           </div>
         </div>
       </article>
-      
-      <Script id="article-1-schema" type="application/ld+json" strategy="beforeInteractive">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BlogPosting",
-          "headline": "Instagram Data Analysis: Track Unfollows Securely in 2026",
-          "image": [
-            "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg"
-          ],
-          "datePublished": "2026-04-05T08:00:00+08:00",
-          "dateModified": "2026-04-05T08:00:00+08:00",
-          "author": [{
-              "@type": "Person",
-              "name": "Unfollowr Team",
-              "url": "https://www.unfollowr.app/blog"
-            }]
+
+      <JsonLd
+        data={blogPostingSchema({
+          headline: "Instagram Data Analysis: Track Unfollows Securely in 2026",
+          path: "/blog/instagram-data-analysis-track-unfollows-securely",
+          image: "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg",
+          published: "2026-04-05T08:00:00+08:00",
         })}
-      </Script>
-    </>
+      />
+    </main>
   );
 }

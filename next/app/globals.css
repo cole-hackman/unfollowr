@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -39,6 +37,27 @@ html,
 body {
   scroll-behavior: smooth;
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Upload progress bar: fades in, then eases from its current width to each new one.
+   The width comes from --progress so the starting style below can grow it from zero. */
+.progress-track {
+  animation: progress-fade 0.3s ease;
+}
+
+.progress-fill {
+  width: var(--progress);
+  transition: width 0.4s ease-out;
+}
+
+@starting-style {
+  .progress-fill {
+    width: 0;
+  }
+}
+
+@keyframes progress-fade {
+  from { opacity: 0; }
 }
 
 .hero-rain {

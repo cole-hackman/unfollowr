@@ -219,7 +219,7 @@ change without notice.
 
 | Layer | Technology |
 |---|---|
-| App (live) | Next.js 14 · React 18 · TypeScript · Tailwind CSS · Chart.js |
+| App (live) | Next.js 14 · React 18 · TypeScript · Tailwind CSS |
 | Analytics service | Flask · Python 3.12 · PostgreSQL |
 | Tests and CI | Vitest · Python API tests · GitHub Actions |
 | Legacy app | Flask · BeautifulSoup · Gemini |

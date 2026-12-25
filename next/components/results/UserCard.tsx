@@ -1,5 +1,4 @@
 "use client";
-import { motion } from "framer-motion";
 import { Bookmark, ExternalLink } from "lucide-react";
 
 export function UserCard({
@@ -26,10 +25,8 @@ export function UserCard({
   const initial = (username[0] || "").toUpperCase();
 
   return (
-    <motion.div
-      whileHover={{ y: -2 }}
-      transition={{ type: "tween", ease: "easeOut", duration: 0.16 }}
-      className={`group relative flex items-center gap-3 rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 sm:px-4 text-sm shadow-sm transition hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-2)] hover:shadow-md ${
+    <div
+      className={`group relative flex items-center gap-3 rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 sm:px-4 text-sm shadow-sm transition hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-2)] hover:shadow-md [@media(hover:hover)]:hover:-translate-y-[2px] ${
         selected ? "bg-[color:var(--primary-soft)]/60" : ""
       }`}
     >
@@ -108,6 +105,6 @@ export function UserCard({
           <span className="hidden sm:inline">Select</span>
         </label>
       </div>
-    </motion.div>
+    </div>
   );
 }

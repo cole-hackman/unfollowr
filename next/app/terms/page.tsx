@@ -1,10 +1,10 @@
-import { Metadata } from "next";
+import { pageMeta } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Terms of Service | Unfollowr",
   description: "Terms for using Unfollowr, including acceptable use and disclaimers.",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
