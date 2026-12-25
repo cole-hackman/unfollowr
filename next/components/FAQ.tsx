@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 const FAQ_ITEMS = [
-  { q: "Is my Instagram data private and secure?", a: "Yes. Unfollowr processes your files entirely in your browser. Nothing is uploaded to any server — your data stays on your device." },
+  { q: "Is my Instagram data private and secure?", a: "Yes. Unfollowr processes your files entirely in your browser. Your files and the usernames in them are never uploaded. We do record basic usage data, such as page views and result counts; the privacy policy lists it." },
   { q: "How is this safer than other unfollower apps?", a: "Most apps require your Instagram login, which risks your account. Unfollowr uses Instagram's official data export instead — no passwords, no API access, no account risk." },
   { q: "How do I download my Instagram data?", a: "Go to Instagram Settings → Accounts Center → Your information and permissions → Download your information. Select Followers and Following in JSON or HTML format." },
   { q: "Do I need to log into Instagram to use this?", a: "No. You never enter your Instagram credentials. You only upload the data export files that Instagram gives you." },

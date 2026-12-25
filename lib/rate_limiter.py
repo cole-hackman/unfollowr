@@ -9,6 +9,8 @@ from functools import wraps
 from flask import request, jsonify
 from typing import Dict, Tuple
 
+from lib.client_address import rate_limit_key
+
 
 class RateLimiter:
     """Simple in-memory rate limiter"""
@@ -21,14 +23,7 @@ class RateLimiter:
     
     def _get_identifier(self, request) -> str:
         """Get unique identifier for rate limiting"""
-        # Use IP address for identification
-        ip = request.environ.get('REMOTE_ADDR', 'unknown')
-        # In production, consider using X-Forwarded-For header handling
-        forwarded_for = request.environ.get('HTTP_X_FORWARDED_FOR')
-        if forwarded_for:
-            # Take the first IP in the chain
-            ip = forwarded_for.split(',')[0].strip()
-        return ip
+        return rate_limit_key(request.environ)
     
     def _cleanup_old_entries(self, window_seconds: int):
         """Remove entries older than the time window"""
