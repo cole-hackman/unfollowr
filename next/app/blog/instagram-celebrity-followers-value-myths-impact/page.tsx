@@ -233,13 +233,13 @@ export default function Blog2Page() {
             Knowing which celebrities follow you is useful, but knowing when they unfollow you is just as important. Imagine pitching a brand with a celebrity follower in your media kit, only to discover they unfollowed you months ago. That's an avoidable mistake.
           </p>
           <p>
-            <a href="/">Unfollowr's Instagram tracker</a> gives you a clear, privacy-safe view of your follower base, including precisely categorizing celebrities. There's no login required and your follower lists never leave your browser. Just export your Instagram data, upload it to Unfollowr, and get instant clarity.
+            <a href="/">Unfollowr's Instagram tracker</a> gives you a clear, privacy-safe view of your follower base. There's no login required and your follower lists never leave your browser. Just export your Instagram data, upload it to Unfollowr, and get instant clarity.
           </p>
           
           <div className="mt-10 mb-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center">
             <h3 className="text-xl font-bold text-[#0F172A] mt-0">Discover your high-profile followers</h3>
             <p className="mt-2 text-[#475569]">
-              Unfollowr automatically categorizes your audience so you can see exactly which brands and public figures follow you back.
+              Unfollowr lists your mutuals, so you can search for the brands and public figures you follow and see which of them follow you back.
             </p>
             <a
               href="/"
