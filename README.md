@@ -208,11 +208,9 @@ change without notice.
 
 1. **Check the HTML parser against a real export.** Its fixtures are built from
    the known shape, not from a real file.
-2. **Delete the unused `next/lib/metrics.ts`**, a second analytics helper that
-   posts to a route that does not exist.
-3. **Archive the legacy Flask upload UI** so the repo contains one product,
+2. **Archive the legacy Flask upload UI** so the repo contains one product,
    keeping the analytics service.
-4. **Explore opt-in LLM segmentation** for users willing to send usernames
+3. **Explore opt-in LLM segmentation** for users willing to send usernames
    (not full lists) — the heuristic's misclassifications are its weakest spot.
 
 ---
