@@ -239,7 +239,7 @@ export default function Blog2Page() {
           <div className="mt-10 mb-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center">
             <h3 className="text-xl font-bold text-[#0F172A] mt-0">Discover your high-profile followers</h3>
             <p className="mt-2 text-[#475569]">
-              Unfollowr lists your mutuals, so you can search for the brands and public figures you follow and see which of them follow you back.
+              Unfollowr lists your mutuals and fans, so you can search by username for the brands and public figures who follow you.
             </p>
             <a
               href="/"

@@ -62,7 +62,7 @@ Save as docs/media/demo.gif (keep under 5MB) and replace this comment with:
 - **Non-followers, fans, and mutuals** from one drag-and-drop of Instagram's official export (HTML or JSON)
 - **Parsed entirely in the browser** — follower lists never leave your device, and there's no upload endpoint
 - **No account, no login, no API** — nothing for Instagram to detect, so nothing to get banned for
-- **Likely creators and brands** flagged among non-followers by username, to keep in one tap
+- **Likely creators and brands** flagged among non-followers by username, to keep all at once
 - **Search, letter filter and a keep list** to work through a long list quickly
 
 ---
@@ -177,8 +177,8 @@ uploaded exports to Flask and classified accounts with Gemini. The rewrite
 moved parsing into the browser. What it bought: the privacy claim that
 differentiates the product, no follower data to protect, and nothing to scale. What
 it cost: the LLM classifier — sending follower lists to a server for Gemini
-would break the promise, so the live app uses a token-heuristic port that
-misclassifies more.
+would break the promise, so the live app only guesses likely creators and
+brands from the username.
 
 **The official data export as the only input.** What it bought: zero ban
 risk and no credentials, which competitor apps can't say. What it cost: real

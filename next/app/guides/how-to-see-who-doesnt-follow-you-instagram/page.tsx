@@ -147,7 +147,7 @@ export default function HowToSeeUnfollowersGuide() {
             <li><strong>Your fans</strong> — Accounts that follow you that you don't follow back</li>
             <li><strong>Mutuals</strong> — Accounts you follow that follow you back</li>
             <li><strong>Likely creators & brands</strong> — Non-followers whose usernames look like artists, creators or businesses</li>
-            <li><strong>Changes since last time</strong> — Who unfollowed you and who is new since your last upload in this browser</li>
+            <li><strong>Changes since last time</strong> — From your second upload in the same browser: who unfollowed you and who is new</li>
           </ul>
           <p className="text-[#475569] leading-relaxed">
             These lists help you make informed decisions about who to keep following and who 
