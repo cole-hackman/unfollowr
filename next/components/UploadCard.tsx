@@ -2,7 +2,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { motion } from "framer-motion";
 import { Upload, FileText, X, Sparkles } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { analyze, parseExtras, parseInstagram, readExportFiles } from "@/lib/parse/instagram";
@@ -120,9 +119,6 @@ export function UploadCard() {
         return;
       }
       const { nonFollowers, fans, mutuals } = analyze(parsed);
-      const items = nonFollowers.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
-      const mutualItems = mutuals.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
-      const reverseItems = fans.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
       const followerCount = parsed.followers.length;
       const followingCount = parsed.following.length;
       trackEvent("analysis_run", {
@@ -137,10 +133,10 @@ export function UploadCard() {
         input: hasZip ? "zip" : "files",
         ai_used: false,
       });
-      try { sessionStorage.setItem("unfollowr-items", JSON.stringify(items)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items", JSON.stringify(nonFollowers)); } catch {}
       try { sessionStorage.setItem("unfollowr-stats", JSON.stringify({ followers: followerCount, following: followingCount })); } catch {}
-      try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(reverseItems)); } catch {}
-      try { sessionStorage.setItem("unfollowr-items-mutuals", JSON.stringify(mutualItems)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(fans)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items-mutuals", JSON.stringify(mutuals)); } catch {}
       try { sessionStorage.setItem("unfollowr-extras", JSON.stringify(parseExtras(sources))); } catch {}
       // Compare with the last upload in this browser, then save this one for next time.
       // The built-in sample files must never replace a real snapshot.
@@ -298,18 +294,12 @@ export function UploadCard() {
 
         {/* Progress (shown only when analyzing) */}
         {progress > 0 && !error && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[color:var(--primary-soft)]"
-          >
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ type: "tween", ease: "easeOut", duration: 0.4 }}
-              className="h-2 rounded-full bg-[color:var(--primary)]"
+          <div className="progress-track mt-4 h-2 w-full overflow-hidden rounded-full bg-[color:var(--primary-soft)]">
+            <div
+              className="progress-fill h-2 rounded-full bg-[color:var(--primary)]"
+              style={{ "--progress": `${progress}%` } as React.CSSProperties}
             />
-          </motion.div>
+          </div>
         )}
         {progress > 0 && phase !== "idle" && (
           <p className="mt-2 text-center text-xs text-[color:var(--text-muted)]">

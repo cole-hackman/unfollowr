@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import Script from "next/script";
 import { ArrowLeft, Clock } from "lucide-react";
-import Image from "next/image";
+import { BlogImage } from "@/components/BlogImage";
 
 export const metadata: Metadata = {
   title: "Instagram Data Analysis: Track Unfollows Securely in 2026 | Unfollowr",
@@ -34,12 +34,12 @@ export default function Blog1Page() {
         </header>
 
         <div className="mb-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-          <Image 
-            src="/blog/Woman-downloading-Instagram-data-in-home-office.jpeg" 
-            alt="Woman downloading Instagram data in home office" 
-            width={1200} 
-            height={630} 
-            className="w-full h-auto object-cover"
+          <BlogImage
+            name="Woman-downloading-Instagram-data-in-home-office"
+            alt="Woman downloading Instagram data in home office"
+            width={1280}
+            height={714}
+            priority
           />
         </div>
 
@@ -132,12 +132,11 @@ export default function Blog1Page() {
           </p>
 
           <div className="my-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-            <Image 
-              src="/blog/Man-checking-Instagram-unfollows-spreadsheet.jpeg" 
-              alt="Man checking Instagram unfollows spreadsheet" 
-              width={1200} 
-              height={630} 
-              className="w-full h-auto object-cover"
+            <BlogImage
+              name="Man-checking-Instagram-unfollows-spreadsheet"
+              alt="Man checking Instagram unfollows spreadsheet"
+              width={1280}
+              height={714}
             />
           </div>
 
@@ -174,12 +173,11 @@ export default function Blog1Page() {
           </p>
 
           <div className="my-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-            <Image 
-              src="/blog/Infographic-secure-Instagram-unfollow-workflow.jpeg" 
-              alt="Infographic secure Instagram unfollow workflow" 
-              width={1200} 
-              height={630} 
-              className="w-full h-auto object-cover"
+            <BlogImage
+              name="Infographic-secure-Instagram-unfollow-workflow"
+              alt="Infographic secure Instagram unfollow workflow"
+              width={1073}
+              height={720}
             />
           </div>
 
