@@ -1,6 +1,6 @@
 # STATE — Unfollowr
 
-## Now (2026-12-09)
+## Now (2026-12-25)
 
 Unfollowr has been on Azure since 2026-09-23: `www.unfollowr.app` and the
 apex → Static Web App `unfollowr-web`, `api.unfollowr.app` → App Service
@@ -14,8 +14,8 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 1. Cole: rotate the Neon password (plan step 5), and accept the SWA admin
    invitation (GitHub login, expires 2026-12-16) to open `/admin`.
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
-3. Cole: review the API hardening PRs, #34 then #37 (set `IP_HASH_SALT` on
-   `unfollowr-api` first), #35, #36. #36 also updates the privacy page.
+3. Cole: from the 2026-12-25 sweep, merge #48 and #49 after a look; #44 needs
+   a probe first. Steps: "Held for Cole" in `docs/log/sweep-2026-12-25.md`.
 4. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Live 2026-12-09:
    #17, #22, #24, #26 (parser, results fixes, snapshot diff, extra lists).
    Next: TikTok/Threads, blocked on Cole's real exports (plan question 4).
