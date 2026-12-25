@@ -27,6 +27,7 @@ import {
 import { KEEP_KEY, MARKED_KEY, formatFollowedAt, loadSet, updateSet } from "@/lib/savedLists";
 import { DIFF_KEY, clearSnapshot, type FollowerDiff } from "@/lib/snapshot";
 import { likelyPublic } from "@/lib/likelyPublic";
+import { filterAccounts } from "@/lib/resultsFilter";
 import { DiffBanner } from "@/components/results/DiffBanner";
 
 const PAGE_SIZE = 50;
@@ -177,13 +178,7 @@ export default function ResultsPage() {
   }, [alpha, view, query, activeTab]);
 
   const baseFiltered = useMemo(() => {
-    let f = items;
-    if (alpha !== "All") {
-      f = f.filter(i => (i.username[0] || "").toUpperCase() === alpha);
-    }
-    if (query) {
-      f = f.filter(i => i.username.toLowerCase().includes(query.toLowerCase()));
-    }
+    let f = filterAccounts(items, alpha, query);
     if (activeTab === "don't follow back") {
       if (hideUnfollowed) f = f.filter(i => !marked.has(i.username));
       if (hideKept) f = f.filter(i => !keep.has(i.username));
