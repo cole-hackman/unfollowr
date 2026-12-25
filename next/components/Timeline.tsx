@@ -62,9 +62,9 @@ export function WhyUnfollowr() {
                 <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-[10px] bg-[color:var(--primary-soft)]">
                   <Icon size={19} className="text-[color:var(--primary)]" aria-hidden />
                 </div>
-                <h4 className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--text)] mb-1">
+                <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--text)] mb-1">
                   {item.title}
-                </h4>
+                </h3>
                 <p className="text-[13px] leading-5 text-[color:var(--text-muted)]">{item.desc}</p>
               </div>
             );
