@@ -131,6 +131,29 @@ def test_preflight_is_identical_for_every_path():
         assert sorted(r.headers.keys()) == sorted(reference.headers.keys()), path
 
 
+def test_ip_hash_needs_the_server_secret():
+    import hashlib
+    from types import SimpleNamespace
+
+    from lib.postgres_analytics import hash_ip
+
+    request = SimpleNamespace(environ={"REMOTE_ADDR": "203.0.113.7"}, headers={}, remote_addr="203.0.113.7")
+    plain = hashlib.sha256(b"203.0.113.7").hexdigest()
+    try:
+        # Without a secret nothing is stored.
+        for unset in ("", "   "):
+            os.environ["IP_HASH_SALT"] = unset
+            assert hash_ip(request) is None
+        os.environ["IP_HASH_SALT"] = "one"
+        first = hash_ip(request)
+        assert len(first) == 64 and first != plain and first == hash_ip(request)
+        os.environ["IP_HASH_SALT"] = "two"
+        assert hash_ip(request) != first
+    finally:
+        os.environ.pop("IP_HASH_SALT", None)
+    assert hash_ip(request) is None
+
+
 def _preflight_path(path):
     return client.options(
         path,

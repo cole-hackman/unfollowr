@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import logging
 import os
 import uuid
@@ -68,8 +69,12 @@ def is_available() -> bool:
     return bool(get_database_url()) and ensure_schema()
 
 
-def hash_ip(request) -> str:
-    return hashlib.sha256(client_address(request.environ).encode("utf-8")).hexdigest()
+def hash_ip(request) -> Optional[str]:
+    """Hash of the client address keyed with IP_HASH_SALT; None when that is unset."""
+    secret = os.environ.get("IP_HASH_SALT", "").strip()
+    if not secret:
+        return None
+    return hmac.new(secret.encode("utf-8"), client_address(request.environ).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def get_or_create_session_id(request) -> Tuple[str, bool]:
