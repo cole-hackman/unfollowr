@@ -243,6 +243,71 @@ def test_event_metadata_is_sanitized():
     assert run == {"parse_ms": None, "total_bytes": 5000, "export_format": "JSON"}
 
 
+def _stored_event(event_type, metadata, user_agent=""):
+    """Post an event and return (response, the metadata that would be stored)."""
+    import analytics_api
+
+    stored = []
+
+    def fake_insert(request, event_type, metadata):
+        stored.append(metadata)
+        return True, "new-session", True
+
+    original, analytics_api.insert_event = analytics_api.insert_event, fake_insert
+    try:
+        r = client.post(
+            "/api/analytics/event",
+            json={"event_type": event_type, "metadata": metadata},
+            headers={"User-Agent": user_agent},
+        )
+    finally:
+        analytics_api.insert_event = original
+    assert r.status_code == 200
+    return r, stored[0]
+
+
+def test_events_keep_only_known_keys():
+    junk = {"username": "someone", "nested": {"a": [1]}, "user_agent": "sent by the client"}
+    _, page = _stored_event("page_view", {"path": "/x", "tz": "UTC", "lang": "en", **junk})
+    assert page == {"path": "/x", "tz": "UTC", "lang": "en", "device": "Unknown", "browser": "Unknown", "os": "Unknown"}
+
+    run = {
+        "parse_ms": 120, "total_bytes": 5000, "file_count": 2, "accounts_count": 41, "non_followers": 30,
+        "fans": 12, "mutuals": 11, "export_format": "HTML", "input": "zip", "ai_used": False,
+    }
+    assert _stored_event("analysis_run", {**run, **junk})[1] == run
+    assert _stored_event("ai_classification", junk)[1] == {}
+
+
+def test_event_values_are_bounded():
+    _, page = _stored_event("page_view", {"path": "/" + "x" * 900, "tz": "z" * 900, "lang": ["en"]})
+    assert len(page["path"]) == 200 and len(page["tz"]) == 64 and "lang" not in page
+    _, run = _stored_event(
+        "analysis_run", {"accounts_count": "many", "fans": 10**12, "export_format": "x" * 900, "ai_used": "yes"}
+    )
+    assert run["accounts_count"] is None and run["fans"] is None
+    assert len(run["export_format"]) == 64 and "ai_used" not in run
+
+
+def test_page_view_stores_families_not_the_raw_strings():
+    from lib.admin_metrics import audience_breakdown
+
+    ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+    _, page = _stored_event("page_view", {"path": "/", "referrer": "https://user:pw@search.example:8443/q?term=private"}, ua)
+    assert page == {
+        "path": "/", "referrer": "https://search.example", "device": "Desktop", "browser": "Chrome", "os": "macOS",
+    }
+    for bad in ("not a url", "https://[bad", "javascript:alert(1)"):
+        assert "referrer" not in _stored_event("page_view", {"path": "/", "referrer": bad})[1], bad
+    # The dashboard counts new rows and older rows with a full user agent alike.
+    assert audience_breakdown([page, {"user_agent": ua}])["browsers"] == [{"label": "Chrome", "count": 2, "value": 100.0}]
+
+
+def test_session_cookie_lasts_30_days():
+    r, _ = _stored_event("page_view", {"path": "/"})
+    assert "Max-Age=2592000" in r.headers["Set-Cookie"]
+
+
 def test_user_agent_parsing():
     from lib.admin_metrics import parse_user_agent
 

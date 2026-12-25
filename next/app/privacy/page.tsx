@@ -23,10 +23,10 @@ export default function PrivacyPage() {
         <h2 className="mb-2 text-xl font-semibold text-[#0F172A]">Usage data we collect</h2>
         <p className="mb-2 text-[#475569]">We record how the site is used so we can count visits, find errors and see what is slow. Each record can include:</p>
         <ul className="mb-2 list-disc space-y-1 pl-6 text-[#475569]">
-          <li>the page you opened, the page that linked you here, your time zone and language, and your browser&apos;s identification string (user agent)</li>
+          <li>the page you opened, the site that linked you here, your time zone and language, and your type of browser, operating system and device</li>
           <li>for an analysis: totals only (accounts you follow, non-followers, fans and mutuals), the number, size and format of the files, how long it took, and the type of error if it failed</li>
           <li>page speed measurements</li>
-          <li>a random ID, stored in a cookie for up to one year, that links visits from the same browser</li>
+          <li>a random ID, stored in a cookie for 30 days, that links visits from the same browser</li>
           <li>a hash (scrambled form) of your IP address. We do not save the IP address itself with these records</li>
         </ul>
         <p className="text-[#475569]">Apart from those totals, nothing from inside your files is recorded, and usernames never are. The random ID and the hash can still single out a browser or connection, so we do not call this data anonymous. We do not use it for advertising. You can delete or block the cookie in your browser settings, and the site will still work. That does not remove records already made.</p>
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
       </section>
       <section className="mb-6">
         <h2 className="mb-2 text-xl font-semibold text-[#0F172A]">Data retention</h2>
-        <p className="text-[#475569]">We never receive your export files, so we have none to keep. We keep usage records with no set deletion date.</p>
+        <p className="text-[#475569]">We never receive your export files, so we have none to keep. We keep usage records with no set deletion date. Older records also hold the full address of the linking page and the browser&apos;s full identification string (user agent), and a cookie set before we shortened it can last up to one year.</p>
       </section>
       <section>
         <h2 className="mb-2 text-xl font-semibold text-[#0F172A]">Contact</h2>
