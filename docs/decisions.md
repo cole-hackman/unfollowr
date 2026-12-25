@@ -29,7 +29,10 @@ Moved word for word from STATE.md on 2026-12-09. Equally binding.
    **shared with tracktoolkit** — that shared blast radius is what tipped it.
    No user-facing bookmark is affected: the legacy routes live on the *backend*
    host, which users never visit; the site itself is the Next.js frontend.
-   **Reversible without a redeploy** — set the startup command back to
+   **Reversible, but only with a redeploy** (corrected 2026-12-25) — the
+   deploy package holds only `wsgi.py`, `analytics_api.py`, `lib/` and
+   `requirements.txt`. To go back, add `app.py` and the files it needs to the
+   Package step in `backend.yml`, deploy, then set the startup command to
    `gunicorn app:app --preload --workers 2 --timeout 120`.
 
 6. **2026-09-23 — Dependencies install from a lock-derived requirements.txt.**
