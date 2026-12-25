@@ -165,7 +165,11 @@ function localHeaders(zip: Uint8Array): number[] {
  * A ZIP written by hand, entries stored without compression, so tests can produce shapes
  * zipSync cannot: duplicate paths, an archive comment, ZIP64 sizes and offsets.
  */
-function makeZip(files: { name: string; data: Uint8Array }[], opts: { comment?: Uint8Array; zip64?: boolean } = {}): Uint8Array {
+function makeZip(
+  files: { name: string | Uint8Array; data: Uint8Array }[],
+  opts: { comment?: Uint8Array; zip64?: boolean; utf8Names?: boolean } = {},
+): Uint8Array {
+  const nameFlag = opts.utf8Names === false ? 0 : 0x800;
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
@@ -176,12 +180,12 @@ function makeZip(files: { name: string; data: Uint8Array }[], opts: { comment?: 
     return bytes;
   };
   for (const file of files) {
-    const name = strToU8(file.name);
+    const name = typeof file.name === "string" ? strToU8(file.name) : file.name;
     const size = file.data.length;
     const local = push(parts, 30 + name.length, (v, bytes) => {
       v.setUint32(0, 0x04034b50, true);
       v.setUint16(4, 20, true);
-      v.setUint16(6, 0x800, true); // UTF-8 names
+      v.setUint16(6, nameFlag, true); // UTF-8 names unless told otherwise
       v.setUint32(18, size, true);
       v.setUint32(22, size, true);
       v.setUint16(26, name.length, true);
@@ -194,7 +198,7 @@ function makeZip(files: { name: string; data: Uint8Array }[], opts: { comment?: 
       v.setUint32(0, 0x02014b50, true);
       v.setUint16(4, 45, true);
       v.setUint16(6, 45, true);
-      v.setUint16(8, 0x800, true);
+      v.setUint16(8, nameFlag, true);
       v.setUint32(20, opts.zip64 ? 0xffffffff : size, true);
       v.setUint32(24, opts.zip64 ? 0xffffffff : size, true);
       v.setUint16(28, name.length, true);
@@ -318,6 +322,23 @@ describe("unzipRelevantFrom (large archives)", () => {
     expect(usernames(parseInstagram(files).followers)).toEqual(["alice.test", "bob_test"]);
   });
 
+  it("keeps entries whose names differ only in bytes that are not UTF-8", async () => {
+    // Without the UTF-8 flag names are latin1. Decoded as UTF-8, both bytes become the same
+    // replacement character and one followers part would replace the other.
+    const named = (byte: number) => new Uint8Array([...strToU8(root + "followers_"), byte, ...strToU8(".json")]);
+    const zip = makeZip(
+      [
+        { name: named(0x82), data: strToU8(fixture("followers_1.json").text) },
+        { name: named(0x83), data: strToU8(fixture("followers_2.json").text) },
+      ],
+      { utf8Names: false },
+    );
+    const files = await unzipRelevantFrom(blob(zip));
+    expect(files).toHaveLength(2);
+    expect(sorted(files)).toEqual(sorted(unzipRelevant(zip)));
+    expect(usernames(parseInstagram(files).followers)).toEqual(["alice.test", "bob_test", "carol_test", "fan_only_test"]);
+  });
+
   it("rejects a directory that is shorter or longer than the end record says", async () => {
     const zip = makeZip(entries);
     const end = zip.length - 22;
@@ -346,11 +367,17 @@ describe("unzipRelevantFrom (large archives)", () => {
     const storedSizeLie = stored.slice();
     dv(storedSizeLie).setUint32(second + 24, dv(stored).getUint32(second + 24, true) + 1, true);
     await expect(unzipRelevantFrom(blob(storedSizeLie))).rejects.toThrow();
-    // A deflated entry that claims to unpack to far more than deflate can produce.
+    // A deflated entry that claims to unpack to more than deflate can produce, or to an absurd
+    // size: refused before any memory is set aside for it.
     const deflated = zipSync({ [root + "following.json"]: strToU8(fixture("following.json").text) }, { level: 9 });
     const entry = dv(deflated).getUint32(deflated.length - 22 + 16, true);
-    dv(deflated).setUint32(entry + 24, 0x7fffffff, true);
-    await expect(unzipRelevantFrom(blob(deflated))).rejects.toThrow();
+    const packed = dv(deflated).getUint32(entry + 20, true);
+    const overRatio = deflated.slice();
+    dv(overRatio).setUint32(entry + 24, packed * 1032 + 1, true);
+    await expect(unzipRelevantFrom(blob(overRatio))).rejects.toThrow("sizes do not fit");
+    const absurd = deflated.slice();
+    dv(absurd).setUint32(entry + 24, 0x7fffffff, true);
+    await expect(unzipRelevantFrom(blob(absurd))).rejects.toThrow("list too large");
   });
 
   it("only reads the directory and the list files", async () => {
