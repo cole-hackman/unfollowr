@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://www.unfollowr.app">
-    <img src="https://raw.githubusercontent.com/cole-hackman/unfollowr/main/next/public/unfollowr-logo.png" alt="Unfollowr" width="360">
+    <img src="https://raw.githubusercontent.com/cole-hackman/unfollowr/main/next/public/brand/wordmark.png" alt="Unfollowr" width="360">
   </a>
 </p>
 
