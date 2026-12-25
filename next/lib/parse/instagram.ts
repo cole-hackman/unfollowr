@@ -1,6 +1,6 @@
 // Parser for Instagram's "Download your information" export.
 // Runs entirely in the browser: nothing here touches the network.
-import { unzipSync } from "fflate";
+import { inflateSync, unzipSync } from "fflate";
 
 export type SourceFile = { name: string; text: string };
 export type Entry = { username: string; followedAt?: number };
@@ -49,12 +49,126 @@ export function unzipRelevant(bytes: Uint8Array): SourceFile[] {
   return Object.entries(entries).map(([path, data]) => ({ name: basename(path), text: decoder.decode(data) }));
 }
 
+/** Anything that can be read in pieces: a File in the browser, a Blob in tests. */
+export type Sliceable = { size: number; slice(start: number, end: number): { arrayBuffer(): Promise<ArrayBuffer> } };
+
+// An export that includes photos and videos can be several gigabytes, while the lists are a few
+// hundred kilobytes. From this size up, only the ZIP's directory and the list files are read.
+export const LARGE_ZIP_BYTES = 32 * 1024 * 1024;
+
+const SIG_LOCAL = 0x04034b50;
+const SIG_CENTRAL = 0x02014b50;
+const SIG_END = 0x06054b50;
+const SIG_END64 = 0x06064b50;
+const SIG_END64_LOCATOR = 0x07064b50;
+const MAX_DIRECTORY_BYTES = 64 * 1024 * 1024;
+
+async function view(file: Sliceable, start: number, length: number): Promise<DataView> {
+  if (start < 0 || length < 0 || start + length > file.size) throw new Error("ZIP: range outside the file");
+  const buf = await file.slice(start, start + length).arrayBuffer();
+  if (buf.byteLength !== length) throw new Error("ZIP: short read");
+  return new DataView(buf);
+}
+
+const u64 = (v: DataView, at: number) => Number(v.getBigUint64(at, true));
+
+/** Where the ZIP's directory sits, read from the end-of-directory record (ZIP64 aware). */
+async function findDirectory(file: Sliceable): Promise<{ offset: number; size: number }> {
+  const tailLength = Math.min(file.size, 22 + 0xffff);
+  const tailStart = file.size - tailLength;
+  const tail = await view(file, tailStart, tailLength);
+  let end = -1;
+  for (let i = tailLength - 22; i >= 0; i--) {
+    // The record ends with a comment whose length it states: require that to reach the end of the file.
+    if (tail.getUint32(i, true) === SIG_END && i + 22 + tail.getUint16(i + 20, true) === tailLength) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) throw new Error("ZIP: no end-of-directory record");
+  let size = tail.getUint32(end + 12, true);
+  let offset = tail.getUint32(end + 16, true);
+  if (size === 0xffffffff || offset === 0xffffffff || tail.getUint16(end + 10, true) === 0xffff) {
+    const locator = await view(file, tailStart + end - 20, 20);
+    if (locator.getUint32(0, true) !== SIG_END64_LOCATOR) throw new Error("ZIP: no ZIP64 locator");
+    const end64 = await view(file, u64(locator, 8), 56);
+    if (end64.getUint32(0, true) !== SIG_END64) throw new Error("ZIP: no ZIP64 end record");
+    size = u64(end64, 40);
+    offset = u64(end64, 48);
+  }
+  if (size > MAX_DIRECTORY_BYTES) throw new Error("ZIP: directory too large");
+  return { offset, size };
+}
+
+/**
+ * The relationship list files of an export ZIP, read without loading the archive: first the
+ * directory at the end of the file, then only the entries `listKind` recognises.
+ * Throws on anything it does not understand, so the caller can fall back to `unzipRelevant`.
+ */
+export async function unzipRelevantFrom(file: Sliceable): Promise<SourceFile[]> {
+  const where = await findDirectory(file);
+  const dir = await view(file, where.offset, where.size);
+  const decoder = new TextDecoder("utf-8");
+  const out: SourceFile[] = [];
+  for (let at = 0; at + 46 <= dir.byteLength; ) {
+    if (dir.getUint32(at, true) !== SIG_CENTRAL) throw new Error("ZIP: bad directory entry");
+    const flags = dir.getUint16(at + 8, true);
+    const method = dir.getUint16(at + 10, true);
+    let packed = dir.getUint32(at + 20, true);
+    let unpacked = dir.getUint32(at + 24, true);
+    const nameLength = dir.getUint16(at + 28, true);
+    const extraLength = dir.getUint16(at + 30, true);
+    const commentLength = dir.getUint16(at + 32, true);
+    let localOffset = dir.getUint32(at + 42, true);
+    const nameStart = dir.byteOffset + at + 46;
+    const path = decoder.decode(new Uint8Array(dir.buffer, nameStart, nameLength));
+    // ZIP64: sizes and offset that do not fit 32 bits move to an extra field, in this order.
+    const extraEnd = at + 46 + nameLength + extraLength;
+    for (let e = at + 46 + nameLength; e + 4 <= extraEnd; ) {
+      const id = dir.getUint16(e, true);
+      const length = dir.getUint16(e + 2, true);
+      if (id === 0x0001) {
+        let f = e + 4;
+        if (unpacked === 0xffffffff) { unpacked = u64(dir, f); f += 8; }
+        if (packed === 0xffffffff) { packed = u64(dir, f); f += 8; }
+        if (localOffset === 0xffffffff) { localOffset = u64(dir, f); }
+      }
+      e += 4 + length;
+    }
+    at = extraEnd + commentLength;
+    if (path.endsWith("/") || listKind(path) === null) continue;
+    if (flags & 1) throw new Error("ZIP: encrypted entry");
+    const local = await view(file, localOffset, 30);
+    if (local.getUint32(0, true) !== SIG_LOCAL) throw new Error("ZIP: bad local header");
+    const dataStart = localOffset + 30 + local.getUint16(26, true) + local.getUint16(28, true);
+    const data = new Uint8Array((await view(file, dataStart, packed)).buffer);
+    let bytes: Uint8Array;
+    if (method === 0) bytes = data;
+    else if (method === 8) bytes = inflateSync(data, { out: new Uint8Array(unpacked) });
+    else throw new Error("ZIP: unsupported compression");
+    if (bytes.length !== unpacked) throw new Error("ZIP: size mismatch");
+    out.push({ name: basename(path), text: decoder.decode(bytes) });
+  }
+  return out;
+}
+
+async function readZip(file: File): Promise<SourceFile[]> {
+  if (file.size >= LARGE_ZIP_BYTES) {
+    try {
+      return await unzipRelevantFrom(file);
+    } catch {
+      // An archive layout this reader does not know: read it whole, as smaller ones are.
+    }
+  }
+  return unzipRelevant(new Uint8Array(await file.arrayBuffer()));
+}
+
 /** Turn the user's picked files into text files, expanding any ZIPs. */
 export async function readExportFiles(files: File[]): Promise<SourceFile[]> {
   const out: SourceFile[] = [];
   for (const f of files) {
     if (/\.zip$/i.test(f.name) || f.type === "application/zip" || f.type === "application/x-zip-compressed") {
-      out.push(...unzipRelevant(new Uint8Array(await f.arrayBuffer())));
+      out.push(...(await readZip(f)));
     } else {
       out.push({ name: basename(f.name), text: await f.text() });
     }

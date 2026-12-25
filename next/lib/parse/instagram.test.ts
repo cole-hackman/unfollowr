@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { analyze, parseExtras, parseInstagram, unzipRelevant, type SourceFile } from "./instagram";
+import { LARGE_ZIP_BYTES, analyze, parseExtras, parseInstagram, readExportFiles, unzipRelevant, unzipRelevantFrom, type SourceFile } from "./instagram";
 
 const FIX = join(__dirname, "__fixtures__", "instagram");
 const PUBLIC = join(__dirname, "..", "..", "public");
@@ -149,5 +149,92 @@ describe("deleted accounts", () => {
     };
     expect(usernames(parseInstagram([following, followers]).following)).toEqual(["real_test"]);
     expect(usernames(parseInstagram([html]).following)).toEqual(["ok_test"]);
+  });
+});
+
+describe("unzipRelevantFrom (large archives)", () => {
+  const root = "connections/followers_and_following/";
+  const lists = {
+    [root + "followers_1.json"]: strToU8(fixture("followers_1.json").text),
+    [root + "followers_2.json"]: strToU8(fixture("followers_2.json").text),
+    [root + "following.json"]: strToU8(fixture("following.json").text),
+    [root + "pending_follow_requests.json"]: strToU8(fixture("pending_follow_requests.json").text),
+  };
+  const media = { "media/posts/202612/photo.jpg": new Uint8Array(5000).fill(7), "media/reels/followers_note.txt": strToU8("not a list") };
+  const sorted = (files: SourceFile[]) => [...files].sort((a, b) => a.name.localeCompare(b.name));
+  const blob = (bytes: Uint8Array) => new Blob([bytes as BlobPart]);
+
+  it("returns the same files as reading the whole archive", async () => {
+    const zip = zipSync({ ...media, ...lists });
+    const files = await unzipRelevantFrom(blob(zip));
+    expect(files.map((f) => f.name).sort()).toEqual(["followers_1.json", "followers_2.json", "following.json", "pending_follow_requests.json"]);
+    expect(sorted(files)).toEqual(sorted(unzipRelevant(zip)));
+  });
+
+  it("reads entries stored without compression and archives that end with a comment", async () => {
+    const stored = zipSync({ ...media, ...lists }, { level: 0 });
+    expect(sorted(await unzipRelevantFrom(blob(stored)))).toEqual(sorted(unzipRelevant(stored)));
+    const withComment = zipSync({ ...media, ...lists }, { comment: "Exported for a.test \u2014 PK\u0005\u0006 is not the end record" });
+    expect(sorted(await unzipRelevantFrom(blob(withComment)))).toEqual(sorted(unzipRelevant(withComment)));
+  });
+
+  it("reads archives written by another zip tool, including ZIP64", async () => {
+    for (const name of ["export_infozip_stream.zip", "export_infozip_zip64.zip"]) {
+      const zip = new Uint8Array(readFileSync(join(FIX, name)));
+      const files = await unzipRelevantFrom(blob(zip));
+      expect(files.map((f) => f.name).sort(), name).toEqual(["followers_1.json", "following.json", "pending_follow_requests.json"]);
+      expect(sorted(files), name).toEqual(sorted(unzipRelevant(zip)));
+      expect(usernames(parseInstagram(files).following), name).toEqual(["alice.test", "carol_test", "dave_test", "erin_test"]);
+    }
+  });
+
+  it("only reads the directory and the list files", async () => {
+    const zip = zipSync({ "media/video.mp4": new Uint8Array(400_000), ...lists }, { level: 0 });
+    let bytesRead = 0;
+    const counting = {
+      size: zip.length,
+      slice: (start: number, end: number) => {
+        bytesRead += end - start;
+        return blob(zip.subarray(start, end));
+      },
+    };
+    expect(sorted(await unzipRelevantFrom(counting))).toEqual(sorted(unzipRelevant(zip)));
+    expect(bytesRead).toBeLessThan(80_000);
+  });
+
+  it("rejects what is not a ZIP, or a truncated one", async () => {
+    await expect(unzipRelevantFrom(blob(strToU8("not a zip at all")))).rejects.toThrow();
+    const zip = zipSync(lists);
+    await expect(unzipRelevantFrom(blob(zip.subarray(0, zip.length - 30)))).rejects.toThrow();
+  });
+});
+
+describe("readExportFiles", () => {
+  const lists = {
+    "connections/followers_and_following/followers_1.json": strToU8(fixture("followers_1.json").text),
+    "connections/followers_and_following/following.json": strToU8(fixture("following.json").text),
+  };
+  const names = (files: SourceFile[]) => files.map((f) => f.name).sort();
+
+  it("reads a small ZIP whole and passes other files through", async () => {
+    const zip = new File([zipSync(lists) as BlobPart], "export.zip", { type: "application/zip" });
+    const loose = new File([fixture("followers_2.json").text], "followers_2.json", { type: "application/json" });
+    expect(names(await readExportFiles([zip, loose]))).toEqual(["followers_1.json", "followers_2.json", "following.json"]);
+  });
+
+  it("does not load a large ZIP into memory", async () => {
+    const big = zipSync({ "media/video.mp4": new Uint8Array(LARGE_ZIP_BYTES), ...lists }, { level: 0 });
+    const file = new File([big as BlobPart], "instagram-export.zip", { type: "application/zip" });
+    file.arrayBuffer = () => Promise.reject(new Error("the whole archive was read"));
+    expect(names(await readExportFiles([file]))).toEqual(["followers_1.json", "following.json"]);
+  });
+
+  it("falls back to reading a large ZIP whole when its directory cannot be read in pieces", async () => {
+    const big = zipSync({ "media/video.mp4": new Uint8Array(LARGE_ZIP_BYTES), ...lists }, { level: 0 });
+    const file = new File([big as BlobPart], "instagram-export.zip", { type: "application/zip" });
+    file.slice = () => {
+      throw new Error("slice is not available");
+    };
+    expect(names(await readExportFiles([file]))).toEqual(["followers_1.json", "following.json"]);
   });
 });
