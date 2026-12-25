@@ -1,8 +1,8 @@
 # Product principles
 
 Sources: `README.md`, `docs/decisions.md`,
-`docs/plans/2026-12-09-growth-plan.md`. `TODO(Cole)` marks what those do not
-answer.
+`docs/plans/2026-12-09-growth-plan.md`. "(assumed 2026-12-24)" marks a default
+those do not settle; Cole can change it.
 
 - **Who it is for, and the one job it does:** people who want to see which
   Instagram accounts do not follow them back, without giving a password to
@@ -23,6 +23,12 @@ answer.
   for the user, accounts and server-side history (`README.md`).
 - **Metrics that matter, with targets:** the admin dashboard records page
   views, visitors, analyses, parse errors and Web Vitals.
-  TODO(Cole): which of these has a target?
-- **Open:** TODO(Cole): money, license and next platform
-  (`docs/plans/2026-12-09-growth-plan.md`, "Open questions").
+  Targets (assumed 2026-12-24): analyses per 28 days stay at or above 278, the
+  August 2026 figure in `README.md`; under 5% of analyses fail; 75th-percentile
+  LCP is under 2.5 s, the "good" limit in `lib/admin_metrics.py`.
+- **Money:** free, with no ads and no paid tier (assumed 2026-12-24).
+- **License:** none chosen. The code is public to read, with no license to reuse
+  it (assumed 2026-12-24).
+- **Next platform:** TikTok, then Threads, once there are real exports to build
+  fixtures from (assumed 2026-12-24, from `STATE.md` "Next" and
+  `docs/plans/2026-12-09-growth-plan.md`).
