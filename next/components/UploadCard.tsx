@@ -297,7 +297,7 @@ export function UploadCard() {
           <div className="progress-track mt-4 h-2 w-full overflow-hidden rounded-full bg-[color:var(--primary-soft)]">
             <div
               className="progress-fill h-2 rounded-full bg-[color:var(--primary)]"
-              style={{ width: `${progress}%` }}
+              style={{ "--progress": `${progress}%` } as React.CSSProperties}
             />
           </div>
         )}

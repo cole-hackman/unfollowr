@@ -26,7 +26,7 @@ export function UserCard({
 
   return (
     <div
-      className={`group relative flex items-center gap-3 rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 sm:px-4 text-sm shadow-sm transition hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-2)] hover:shadow-md [@media(hover:hover)]:hover:-translate-y-0.5 ${
+      className={`group relative flex items-center gap-3 rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 sm:px-4 text-sm shadow-sm transition hover:border-[color:var(--border-strong)] hover:bg-[color:var(--surface-2)] hover:shadow-md [@media(hover:hover)]:hover:-translate-y-[2px] ${
         selected ? "bg-[color:var(--primary-soft)]/60" : ""
       }`}
     >
