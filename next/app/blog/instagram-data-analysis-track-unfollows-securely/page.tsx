@@ -217,7 +217,7 @@ export default function Blog1Page() {
             Ready for an even smoother experience? Here's what you can do next.
           </p>
           <p>
-            <a href="/">Unfollowr.app</a> was built specifically for Instagram users who want clear, actionable unfollow insights without the risks that come with credential-based apps. You upload your exported JSON files directly in your browser, and all analysis happens locally on your device. Nothing is sent to any server.
+            <a href="/">Unfollowr.app</a> was built specifically for Instagram users who want clear, actionable unfollow insights without the risks that come with credential-based apps. You upload your exported JSON files directly in your browser, and all analysis happens locally on your device. Your files and the usernames in them are never uploaded.
           </p>
           <p>
             The tool automatically compares your followers and following lists, categorizes accounts as friends, brands, celebrities, or potential spam, and surfaces exactly who isn't following you back. It's the same workflow described in this guide, just faster and with a clean visual interface. No login. No password. No account risk. If you're serious about understanding your Instagram audience while keeping your data safe, it's the logical next step.

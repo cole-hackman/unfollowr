@@ -22,7 +22,7 @@ export function Hero() {
         <p className="mx-auto max-w-[480px] text-base leading-7 text-[color:var(--text-muted)] mb-9 md:text-lg md:leading-7">
           Upload your Instagram export. Get instant results.
           <br />
-          Your data never leaves your device.
+          Your follower lists never leave your device.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button

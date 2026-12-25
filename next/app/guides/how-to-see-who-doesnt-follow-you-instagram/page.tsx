@@ -108,7 +108,7 @@ export default function HowToSeeUnfollowersGuide() {
                 <li>• No login required</li>
                 <li>• Uses Instagram's official export</li>
                 <li>• 100% compliant with Terms of Service</li>
-                <li>• Your data stays on your device</li>
+                <li>• Your export stays on your device</li>
                 <li>• Accurate, complete results</li>
               </ul>
             </div>
@@ -147,7 +147,7 @@ export default function HowToSeeUnfollowersGuide() {
           <p className="text-[#475569] leading-relaxed">
             Now comes the easy part. Go to <a href="/" className="text-[#2f6bff] hover:underline">Unfollowr</a> and 
             drag both files into the upload area. Our tool will process them instantly in your browser — 
-            no data is ever uploaded to any server.
+            your files are never uploaded to any server.
           </p>
 
           <h3 className="mt-6 text-xl font-semibold text-[#0F172A]">Step 4: Review Your Results</h3>
@@ -179,7 +179,7 @@ export default function HowToSeeUnfollowersGuide() {
               nothing for Instagram to detect or flag.
             </li>
             <li>
-              <strong>Complete privacy</strong> — Your data is processed in your browser and never 
+              <strong>Complete privacy</strong> — Your export is processed in your browser and never 
               leaves your device.
             </li>
             <li>
