@@ -24,7 +24,6 @@ class InputValidator:
     MAX_MESSAGE_LENGTH = 2000
     MAX_FILENAME_LENGTH = 255
     MAX_JSON_DEPTH = 10
-    MAX_JSON_SIZE = 10 * 1024 * 1024  # 10MB
     
     # Allowed file extensions
     ALLOWED_EXTENSIONS = {'json', 'html'}
