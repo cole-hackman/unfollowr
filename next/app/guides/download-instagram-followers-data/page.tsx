@@ -66,10 +66,10 @@ export default function DownloadInstagramDataGuide() {
           </p>
 
           <div className="my-8 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-            <h3 className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <h2 className="flex items-center gap-2 font-semibold text-[#0F172A]">
               <Clock className="h-5 w-5 text-[#2f6bff]" />
               Before You Start
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-[#475569]">
               Make sure you have access to the email address associated with your Instagram account. 
               Instagram will send a download link to this email when your export is ready.

@@ -27,24 +27,17 @@ export const metadata = {
     description:
       "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline\u2014no login, 100% private. Upload your Instagram export today.",
     url: "https://www.unfollowr.app",
-    siteName: "Unfollowr",
+    siteName: SITE_NAME,
     locale: "en_US",
     type: "website",
-    images: [
-      {
-        url: "/brand/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Unfollowr - Instagram Unfollowers Tracker"
-      }
-    ]
+    images: [DEFAULT_SHARE_IMAGE]
   },
   twitter: {
     card: "summary_large_image",
     title: "Instagram Unfollowers Tracker — Free, No Login | Unfollowr",
     description:
       "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline\u2014no login, 100% private.",
-    images: ["/brand/og-image.png"]
+    images: [DEFAULT_SHARE_IMAGE.url]
   },
   verification: {
     google: "O0MJUk7yjFtJMun5hsE-ZaV87yNPEAmidP6JjidrAY8"
@@ -53,6 +46,7 @@ export const metadata = {
 
 import "./globals.css";
 import { JsonLd } from "@/components/JsonLd";
+import { DEFAULT_SHARE_IMAGE, SITE_NAME } from "@/lib/pageMeta";
 import { AppChrome } from "@/components/AppChrome";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import { WebVitalsReporter } from "@/components/WebVitalsReporter";
@@ -88,7 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             name: "Unfollowr",
             url: "https://www.unfollowr.app",
             description: "Instagram unfollowers tracker that analyzes your Instagram data export locally in your browser to show who doesn't follow you back. No login, private, and runs entirely in-browser.",
-            applicationCategory: "Utilities",
+            applicationCategory: "UtilitiesApplication",
             operatingSystem: "All",
             featureList: [
               "Local processing in the browser",

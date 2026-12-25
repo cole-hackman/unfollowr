@@ -38,8 +38,15 @@ describe("public privacy claims", () => {
     // Both the visible list and the home page tag must read the shared list, not their own copy.
     expect(text(join(ROOT, "components/FAQ.tsx"))).toContain("HOME_FAQ.map(");
     expect(text(join(ROOT, "app/page.tsx"))).toContain("faqPageSchema(HOME_FAQ)");
+    expect(text(join(ROOT, "app/layout.tsx"))).not.toContain("faqPageSchema(");
     for (const file of [...sources("app"), ...sources("components")]) {
-      expect(text(file), file).not.toContain(HOME_FAQ[0].answer);
+      const source = text(file);
+      // FAQ data is only ever built by faqPageSchema, never written out by hand.
+      expect(source, file).not.toContain("FAQPage");
+      for (const item of HOME_FAQ) {
+        expect(source, file).not.toContain(item.question);
+        expect(source, file).not.toContain(item.answer);
+      }
     }
   });
 });
