@@ -9,7 +9,7 @@ const items = [
   },
   {
     title: "100% private",
-    text: "Your export is processed locally—nothing is uploaded, logged, or sent to a server.",
+    text: "Your export is processed locally. Your files and the usernames in them are never uploaded.",
     icon: ShieldCheck,
   },
   {
