@@ -14,9 +14,10 @@ intent and what the code was read to do; it is not an audit. The root
     browser's user agent on page views, a random session ID (a one-year
     cookie) and a hash of the IP address. A hashed IP is pseudonymous, not
     anonymous.
-  - Secrets: `DATABASE_URL`, `ADMIN_SECRET`,
+  - Secrets: `DATABASE_URL`, `ADMIN_SECRET`, `IP_HASH_SALT`,
     `APPLICATIONINSIGHTS_CONNECTION_STRING`, set on the App Service. None
-    belong in the repo.
+    belong in the repo. `IP_HASH_SALT` keys the IP hash: without it no hash is
+    stored, and rows from before it was added keep their unkeyed hash.
 - **Trust boundaries:**
   - The export file is untrusted input, parsed in the browser.
   - Everything sent to the API is untrusted; anyone can post an event.
