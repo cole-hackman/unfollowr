@@ -14,7 +14,11 @@
     { "route": "/admin/*", "allowedRoles": ["admin"] },
     { "route": "/admin.html", "allowedRoles": ["admin"] },
     { "route": "/admin.txt", "allowedRoles": ["admin"] },
-    { "route": "/_next/static/chunks/app/admin/*", "allowedRoles": ["admin"] }
+    { "route": "/_next/static/chunks/app/admin/*", "allowedRoles": ["admin"] },
+    {
+      "route": "/_next/static/*",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" }
+    }
   ],
 
   "responseOverrides": {
