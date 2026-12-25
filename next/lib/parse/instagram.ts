@@ -1,6 +1,6 @@
 // Parser for Instagram's "Download your information" export.
 // Runs entirely in the browser: nothing here touches the network.
-import { inflateSync, unzipSync } from "fflate";
+import { inflateSync, strFromU8, unzipSync } from "fflate";
 
 export type SourceFile = { name: string; text: string };
 export type Entry = { username: string; followedAt?: number };
@@ -62,9 +62,11 @@ const SIG_END = 0x06054b50;
 const SIG_END64 = 0x06064b50;
 const SIG_END64_LOCATOR = 0x07064b50;
 const MAX_DIRECTORY_BYTES = 64 * 1024 * 1024;
+// A list of a few million accounts is tens of megabytes; anything past this is a corrupt size.
+const MAX_LIST_BYTES = 256 * 1024 * 1024;
 
 async function view(file: Sliceable, start: number, length: number): Promise<DataView> {
-  if (start < 0 || length < 0 || start + length > file.size) throw new Error("ZIP: range outside the file");
+  if (!(start >= 0) || !(length >= 0) || start + length > file.size) throw new Error("ZIP: range outside the file");
   const buf = await file.slice(start, start + length).arrayBuffer();
   if (buf.byteLength !== length) throw new Error("ZIP: short read");
   return new DataView(buf);
@@ -72,8 +74,10 @@ async function view(file: Sliceable, start: number, length: number): Promise<Dat
 
 const u64 = (v: DataView, at: number) => Number(v.getBigUint64(at, true));
 
+type Directory = { offset: number; size: number; entries: number; zip64: boolean };
+
 /** Where the ZIP's directory sits, read from the end-of-directory record (ZIP64 aware). */
-async function findDirectory(file: Sliceable): Promise<{ offset: number; size: number }> {
+async function findDirectory(file: Sliceable): Promise<Directory> {
   const tailLength = Math.min(file.size, 22 + 0xffff);
   const tailStart = file.size - tailLength;
   const tail = await view(file, tailStart, tailLength);
@@ -86,19 +90,27 @@ async function findDirectory(file: Sliceable): Promise<{ offset: number; size: n
     }
   }
   if (end < 0) throw new Error("ZIP: no end-of-directory record");
+  let entries = tail.getUint16(end + 10, true);
   let size = tail.getUint32(end + 12, true);
   let offset = tail.getUint32(end + 16, true);
-  if (size === 0xffffffff || offset === 0xffffffff || tail.getUint16(end + 10, true) === 0xffff) {
-    const locator = await view(file, tailStart + end - 20, 20);
-    if (locator.getUint32(0, true) !== SIG_END64_LOCATOR) throw new Error("ZIP: no ZIP64 locator");
+  // A ZIP64 archive puts the real numbers in a second record, found through a locator just before this one.
+  const locatorAt = tailStart + end - 20;
+  const locator = locatorAt >= 0 ? await view(file, locatorAt, 20) : null;
+  const zip64 = locator !== null && locator.getUint32(0, true) === SIG_END64_LOCATOR;
+  if (zip64) {
     const end64 = await view(file, u64(locator, 8), 56);
     if (end64.getUint32(0, true) !== SIG_END64) throw new Error("ZIP: no ZIP64 end record");
+    entries = u64(end64, 32);
     size = u64(end64, 40);
     offset = u64(end64, 48);
+  } else if (size === 0xffffffff || offset === 0xffffffff) {
+    throw new Error("ZIP: no ZIP64 locator");
   }
   if (size > MAX_DIRECTORY_BYTES) throw new Error("ZIP: directory too large");
-  return { offset, size };
+  return { offset, size, entries, zip64 };
 }
+
+type DirectoryEntry = { path: string; method: number; packed: number; unpacked: number; localOffset: number };
 
 /**
  * The relationship list files of an export ZIP, read without loading the archive: first the
@@ -108,9 +120,12 @@ async function findDirectory(file: Sliceable): Promise<{ offset: number; size: n
 export async function unzipRelevantFrom(file: Sliceable): Promise<SourceFile[]> {
   const where = await findDirectory(file);
   const dir = await view(file, where.offset, where.size);
-  const decoder = new TextDecoder("utf-8");
-  const out: SourceFile[] = [];
-  for (let at = 0; at + 46 <= dir.byteLength; ) {
+  // Keyed by path: when an archive lists a path twice, the later entry replaces the earlier one,
+  // as it does when the whole archive is unzipped.
+  const wanted = new Map<string, DirectoryEntry>();
+  let count = 0;
+  let at = 0;
+  while (at + 46 <= dir.byteLength) {
     if (dir.getUint32(at, true) !== SIG_CENTRAL) throw new Error("ZIP: bad directory entry");
     const flags = dir.getUint16(at + 8, true);
     const method = dir.getUint16(at + 10, true);
@@ -120,11 +135,13 @@ export async function unzipRelevantFrom(file: Sliceable): Promise<SourceFile[]> 
     const extraLength = dir.getUint16(at + 30, true);
     const commentLength = dir.getUint16(at + 32, true);
     let localOffset = dir.getUint32(at + 42, true);
-    const nameStart = dir.byteOffset + at + 46;
-    const path = decoder.decode(new Uint8Array(dir.buffer, nameStart, nameLength));
+    const extraStart = at + 46 + nameLength;
+    const extraEnd = extraStart + extraLength;
+    if (extraEnd + commentLength > dir.byteLength) throw new Error("ZIP: directory entry runs past the directory");
+    // Names are UTF-8 only when the entry says so, latin1 otherwise: the same rule unzipSync applies.
+    const path = strFromU8(new Uint8Array(dir.buffer, dir.byteOffset + at + 46, nameLength), !(flags & 0x800));
     // ZIP64: sizes and offset that do not fit 32 bits move to an extra field, in this order.
-    const extraEnd = at + 46 + nameLength + extraLength;
-    for (let e = at + 46 + nameLength; e + 4 <= extraEnd; ) {
+    for (let e = extraStart; e + 4 <= extraEnd; ) {
       const id = dir.getUint16(e, true);
       const length = dir.getUint16(e + 2, true);
       if (id === 0x0001) {
@@ -136,18 +153,33 @@ export async function unzipRelevantFrom(file: Sliceable): Promise<SourceFile[]> 
       e += 4 + length;
     }
     at = extraEnd + commentLength;
+    count++;
     if (path.endsWith("/") || listKind(path) === null) continue;
     if (flags & 1) throw new Error("ZIP: encrypted entry");
-    const local = await view(file, localOffset, 30);
+    wanted.set(path, { path, method, packed, unpacked, localOffset });
+  }
+  // The directory must be exactly as long, and hold exactly as many entries, as the end record says.
+  // Without ZIP64 the record keeps only the low 16 bits of the count.
+  if (at !== dir.byteLength) throw new Error("ZIP: directory length mismatch");
+  if (where.zip64 ? count !== where.entries : count % 0x10000 !== where.entries) throw new Error("ZIP: entry count mismatch");
+
+  const decoder = new TextDecoder("utf-8");
+  const out: SourceFile[] = [];
+  for (const entry of wanted.values()) {
+    if (entry.unpacked > MAX_LIST_BYTES) throw new Error("ZIP: list too large");
+    if (entry.method === 0 ? entry.packed !== entry.unpacked : entry.unpacked > entry.packed * 1032) {
+      throw new Error("ZIP: sizes do not fit the compression method");
+    }
+    const local = await view(file, entry.localOffset, 30);
     if (local.getUint32(0, true) !== SIG_LOCAL) throw new Error("ZIP: bad local header");
-    const dataStart = localOffset + 30 + local.getUint16(26, true) + local.getUint16(28, true);
-    const data = new Uint8Array((await view(file, dataStart, packed)).buffer);
+    const dataStart = entry.localOffset + 30 + local.getUint16(26, true) + local.getUint16(28, true);
+    const data = new Uint8Array((await view(file, dataStart, entry.packed)).buffer);
     let bytes: Uint8Array;
-    if (method === 0) bytes = data;
-    else if (method === 8) bytes = inflateSync(data, { out: new Uint8Array(unpacked) });
+    if (entry.method === 0) bytes = data;
+    else if (entry.method === 8) bytes = inflateSync(data, { out: new Uint8Array(entry.unpacked) });
     else throw new Error("ZIP: unsupported compression");
-    if (bytes.length !== unpacked) throw new Error("ZIP: size mismatch");
-    out.push({ name: basename(path), text: decoder.decode(bytes) });
+    if (bytes.length !== entry.unpacked) throw new Error("ZIP: size mismatch");
+    out.push({ name: basename(entry.path), text: decoder.decode(bytes) });
   }
   return out;
 }
