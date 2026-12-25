@@ -18,7 +18,7 @@ export function HowItWorks() {
         </h2>
       </div>
       <div className="grid gap-5 md:grid-cols-3">
-        {steps.map((s, i) => (
+        {steps.map((s) => (
           <div
             key={s.num}
             className="rounded-2xl border-[1.5px] border-[color:var(--border)] bg-[color:var(--surface)] px-7 py-8 transition-all hover:border-[color:var(--border-strong)] hover:shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:-translate-y-0.5"

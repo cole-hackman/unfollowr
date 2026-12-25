@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlphaChips } from "@/components/results/AlphaChips";
 import { SelectionBar } from "@/components/results/SelectionBar";
 import { UserCard } from "@/components/results/UserCard";
@@ -36,7 +36,7 @@ const DATE_VERB: Partial<Record<TabKey, string>> = {
   "you unfollowed": "Unfollowed",
 };
 
-type Item = { username: string; followedAt?: number; score?: number; tags?: string[]; customTags?: string[]; unfollowed?: boolean };
+type Item = { username: string; followedAt?: number };
 
 type TabKey = "don't follow back" | "fans" | "mutuals" | "unfollowed you" | "new followers" | "requests" | "you unfollowed";
 type ExtraEntry = { username: string; followedAt?: number };
@@ -238,25 +238,8 @@ export default function ResultsPage() {
     view === "grid2" ? "grid-cols-1 sm:grid-cols-2" :
     "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
-  // Select-all (visible) checkbox state
-  const headerSelectRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!headerSelectRef.current) return;
-    const total = filtered.length;
-    const selectedVisible = filtered.filter(i => selected[i.username]).length;
-    headerSelectRef.current.indeterminate = selectedVisible > 0 && selectedVisible < total;
-  }, [filtered, selected]);
-
   function toggle(username: string, v: boolean) {
     setSelected((s) => ({ ...s, [username]: v }));
-  }
-
-  function selectVisible(v: boolean) {
-    setSelected((s) => {
-      const next = { ...s } as Record<string, boolean>;
-      for (const i of filtered) next[i.username] = v;
-      return next;
-    });
   }
 
   function clearSelection() {
@@ -516,115 +499,108 @@ export default function ResultsPage() {
       </div>
 
       {/* List */}
-      <>
-          <AlphaChips active={alpha} onChange={setAlpha} />
+      <AlphaChips active={alpha} onChange={setAlpha} />
 
-          {activeTab === "don't follow back" && likelyOnly && likely.length > 0 && (
-            <div className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm sm:flex-row sm:items-center">
-              <p className="flex-1 text-[color:var(--text-muted)]">
-                <span className="font-medium text-[color:var(--text)]">{likely.length} look like creators, artists or brands</span>, judged by
-                username alone (&ldquo;dj&rdquo;, &ldquo;music&rdquo;, &ldquo;official&rdquo;&hellip;). Look them over, then keep them so they stop showing up here. Un-keep any one later with its bookmark.
-              </p>
-              <Button size="sm" onClick={keepAllLikely}>Keep all {likely.length}</Button>
-            </div>
-          )}
+      {activeTab === "don't follow back" && likelyOnly && likely.length > 0 && (
+        <div className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm sm:flex-row sm:items-center">
+          <p className="flex-1 text-[color:var(--text-muted)]">
+            <span className="font-medium text-[color:var(--text)]">{likely.length} look like creators, artists or brands</span>, judged by
+            username alone (&ldquo;dj&rdquo;, &ldquo;music&rdquo;, &ldquo;official&rdquo;&hellip;). Look them over, then keep them so they stop showing up here. Un-keep any one later with its bookmark.
+          </p>
+          <Button size="sm" onClick={keepAllLikely}>Keep all {likely.length}</Button>
+        </div>
+      )}
 
-          {bulkKept.length > 0 && (
-            <div role="status" className="mt-5 flex items-center gap-3 rounded-[14px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm text-[color:var(--text-muted)]">
-              <span className="flex-1">Kept {bulkKept.length} accounts. They&apos;re saved in this browser and hidden while &ldquo;Hide kept&rdquo; is on.</span>
-              <button type="button" onClick={undoBulkKeep} className="font-medium text-[color:var(--primary)] underline-offset-2 hover:underline">Undo</button>
-            </div>
-          )}
+      {bulkKept.length > 0 && (
+        <div role="status" className="mt-5 flex items-center gap-3 rounded-[14px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 text-sm text-[color:var(--text-muted)]">
+          <span className="flex-1">Kept {bulkKept.length} accounts. They&apos;re saved in this browser and hidden while &ldquo;Hide kept&rdquo; is on.</span>
+          <button type="button" onClick={undoBulkKeep} className="font-medium text-[color:var(--primary)] underline-offset-2 hover:underline">Undo</button>
+        </div>
+      )}
 
-          {/* List/grid cards (1/2/3 columns) */}
-          {(view === "list" || view === "grid2" || view === "grid3") && (
-            <div className={`mt-5 grid gap-3 ${gridCols}`}>
-              {filtered.length === 0 ? (
-                <EmptyState
-                  msg={
-                    items.length
-                      ? "No results match your filters. Try clearing filters or adjusting your search."
-                      : "Upload your export on the home page to see who doesn’t follow you back."
-                  }
-                  action={
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setAlpha("All");
-                        setQuery("");
-                      }}
-                    >
-                      Reset filters
-                    </Button>
-                  }
-                />
-              ) : (
-                paged.map((i) => {
-                  const date = formatFollowedAt(i.followedAt);
-                  const onNonFollowers = activeTab === "don't follow back";
-                  return (
-                    <UserCard
-                      key={i.username}
-                      username={i.username}
-                      detail={date ? `${DATE_VERB[activeTab] ?? "Followed"} ${date}` : undefined}
-                      unfollowed={onNonFollowers && marked.has(i.username)}
-                      kept={onNonFollowers ? keep.has(i.username) : undefined}
-                      onToggleKeep={onNonFollowers ? () => toggleKeep(i.username) : undefined}
-                      selected={!!selected[i.username]}
-                      onToggle={(v)=>toggle(i.username, v)}
-                    />
-                  );
-                })
-              )}
-            </div>
-          )}
-
-          {pageCount > 1 && (
-            <nav aria-label="Pages" className="mt-5 flex items-center justify-between gap-3 text-sm text-[color:var(--text-muted)]">
-              <span>
-                {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage === 0}
-                  onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}
-                  iconLeft={<ChevronLeft size={16} aria-hidden />}
-                >
-                  Previous
-                </Button>
-                <span className="tabular-nums">{currentPage + 1} / {pageCount}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage >= pageCount - 1}
-                  onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}
-                >
-                  Next
-                  <ChevronRight size={16} aria-hidden className="ml-1" />
-                </Button>
-              </div>
-            </nav>
-          )}
-
-          <SelectionBar
-            count={selectedCount}
-            onCopy={() => {
-              const list = Object.keys(selected).filter(k => selected[k]).join("\n");
-              navigator.clipboard.writeText(list);
-            }}
-            onExportCSV={exportSelectedCSV}
-            onExportTXT={exportSelectedTXT}
-            onClear={clearSelection}
-            onOpenWaves={openSelectedInWaves}
-            onMarkUnfollowed={activeTab === "don't follow back" ? markSelectedUnfollowed : () => {}}
+      {/* List/grid cards (1/2/3 columns) */}
+      <div className={`mt-5 grid gap-3 ${gridCols}`}>
+        {filtered.length === 0 ? (
+          <EmptyState
+            msg={
+              items.length
+                ? "No results match your filters. Try clearing filters or adjusting your search."
+                : "Upload your export on the home page to see who doesn’t follow you back."
+            }
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAlpha("All");
+                  setQuery("");
+                }}
+              >
+                Reset filters
+              </Button>
+            }
           />
+        ) : (
+          paged.map((i) => {
+            const date = formatFollowedAt(i.followedAt);
+            const onNonFollowers = activeTab === "don't follow back";
+            return (
+              <UserCard
+                key={i.username}
+                username={i.username}
+                detail={date ? `${DATE_VERB[activeTab] ?? "Followed"} ${date}` : undefined}
+                unfollowed={onNonFollowers && marked.has(i.username)}
+                kept={onNonFollowers ? keep.has(i.username) : undefined}
+                onToggleKeep={onNonFollowers ? () => toggleKeep(i.username) : undefined}
+                selected={!!selected[i.username]}
+                onToggle={(v)=>toggle(i.username, v)}
+              />
+            );
+          })
+        )}
+      </div>
 
-      </>
+      {pageCount > 1 && (
+        <nav aria-label="Pages" className="mt-5 flex items-center justify-between gap-3 text-sm text-[color:var(--text-muted)]">
+          <span>
+            {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, filtered.length)} of {filtered.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage === 0}
+              onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }); }}
+              iconLeft={<ChevronLeft size={16} aria-hidden />}
+            >
+              Previous
+            </Button>
+            <span className="tabular-nums">{currentPage + 1} / {pageCount}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= pageCount - 1}
+              onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }); }}
+            >
+              Next
+              <ChevronRight size={16} aria-hidden className="ml-1" />
+            </Button>
+          </div>
+        </nav>
+      )}
 
-      {null}
+      <SelectionBar
+        count={selectedCount}
+        onCopy={() => {
+          const list = Object.keys(selected).filter(k => selected[k]).join("\n");
+          navigator.clipboard.writeText(list);
+        }}
+        onExportCSV={exportSelectedCSV}
+        onExportTXT={exportSelectedTXT}
+        onClear={clearSelection}
+        onOpenWaves={openSelectedInWaves}
+        onMarkUnfollowed={activeTab === "don't follow back" ? markSelectedUnfollowed : () => {}}
+      />
 
       {/* Batch confirm modal */}
       {confirm.open && (
@@ -661,9 +637,4 @@ export default function ResultsPage() {
       )}
     </main>
   );
-}
-
-// legacy Stat component kept for compatibility if imported elsewhere
-function Stat({ label, value, icon }: { label: string; value: number | string; icon?: React.ReactNode }) {
-  return null;
 }

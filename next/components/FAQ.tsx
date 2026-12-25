@@ -56,9 +56,3 @@ export function FAQ() {
     </section>
   );
 }
-
-// Export FAQ data for schema (match visible content)
-export const FAQ_SCHEMA_DATA = FAQ_ITEMS.map((item) => ({
-  question: item.q,
-  answer: item.a,
-}));

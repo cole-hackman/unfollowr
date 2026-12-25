@@ -16,12 +16,12 @@ export function HomeClient({ seoIntro }: Props) {
   return (
     <>
       <Hero />
-      <UploadCard onFilesReady={() => {}} />
+      <UploadCard />
       <WhyUnfollowr />
       <HowItWorks />
       <FAQ />
       <PrivacyNext />
-       <LearnMoreLinks />
+      <LearnMoreLinks />
       {seoIntro}
     </>
   );

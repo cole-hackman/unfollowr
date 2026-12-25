@@ -11,7 +11,7 @@ export function AlphaChips({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="no-scrollbar mt-4 flex gap-1.5 overflow-x-auto rounded-[var(--r-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-1.5">
+    <div className="mt-4 flex gap-1.5 overflow-x-auto rounded-[var(--r-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-1.5">
       {letters.map((l) => (
         <button
           key={l}
