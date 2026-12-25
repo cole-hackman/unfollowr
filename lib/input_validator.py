@@ -24,7 +24,6 @@ class InputValidator:
     MAX_MESSAGE_LENGTH = 2000
     MAX_FILENAME_LENGTH = 255
     MAX_JSON_DEPTH = 10
-    MAX_JSON_SIZE = 10 * 1024 * 1024  # 10MB
     
     # Allowed file extensions
     ALLOWED_EXTENSIONS = {'json', 'html'}
@@ -252,43 +251,6 @@ class InputValidator:
             return allowed_values[0] if allowed_values else ""
         
         return sanitized
-    
-    @staticmethod
-    def sanitize_sql_input(value: Any) -> str:
-        """
-        Sanitize input for SQL queries (defensive measure)
-        
-        WARNING: This is a basic sanitizer and should NOT be relied upon as the primary
-        defense against SQL injection. Always use parameterized queries when working with
-        databases. This method is provided as a secondary defense layer only.
-        
-        Example of safe database access:
-            # ✅ GOOD - Use parameterized queries
-            cursor.execute("SELECT * FROM users WHERE username = %s", (username,))
-            
-            # ❌ BAD - String concatenation (vulnerable to SQL injection)
-            cursor.execute(f"SELECT * FROM users WHERE username = '{username}'")
-        
-        This is a basic sanitizer - always use parameterized queries in production!
-        """
-        if value is None:
-            return ""
-        
-        value = str(value)
-        
-        # Remove SQL injection patterns (defensive, but parameterized queries are better)
-        dangerous_patterns = [
-            r"(\b(SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER|EXEC|EXECUTE|UNION|SCRIPT)\b)",
-            r"(--|#|/\*|\*/)",
-            r"(\bor\b|\band\b)\s+\d+\s*=\s*\d+",
-            r"('|(\\')|(;)|(\|)|(&))",
-        ]
-        
-        sanitized = value
-        for pattern in dangerous_patterns:
-            sanitized = re.sub(pattern, '', sanitized, flags=re.IGNORECASE)
-        
-        return sanitized.strip()
 
 
 # Global validator instance

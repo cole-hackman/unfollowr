@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Script from "next/script";
-import { ArrowLeft, Shield, AlertTriangle, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { ArrowLeft, Shield, CheckCircle2, XCircle, Clock } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Are Instagram Unfollower Tools Safe? (Guide) | Unfollowr",

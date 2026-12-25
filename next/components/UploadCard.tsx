@@ -8,11 +8,7 @@ import { trackEvent } from "@/lib/analytics";
 import { analyze, parseExtras, parseInstagram, readExportFiles } from "@/lib/parse/instagram";
 import { DIFF_KEY, diffFollowers, loadSnapshot, saveSnapshot, type FollowerDiff } from "@/lib/snapshot";
 
-type Props = {
-  onFilesReady: (files: File[]) => void;
-};
-
-export function UploadCard({ onFilesReady }: Props) {
+export function UploadCard() {
   const router = useRouter();
   const [drag, setDrag] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -162,7 +158,6 @@ export function UploadCard({ onFilesReady }: Props) {
       setPhase("complete");
       setProgress(100);
       setEta(0);
-      window.dispatchEvent(new CustomEvent("unfollowr-dataset", { detail: items }));
       // brief completion state for UX then client-side navigate
       setTimeout(() => {
         try {

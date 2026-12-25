@@ -52,7 +52,7 @@ export function WhyUnfollowr() {
 
         {/* Right — 2×2 feature grid */}
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {whyFeatures.map((item, i) => {
+          {whyFeatures.map((item) => {
             const Icon = item.icon;
             return (
               <div

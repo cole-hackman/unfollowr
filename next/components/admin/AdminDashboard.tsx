@@ -80,7 +80,6 @@ type RecentItem = {
     accounts_count?: number;
     non_followers?: number;
     export_format?: string;
-    ai_used?: boolean;
     parse_ms?: number | null;
   };
 };
@@ -646,23 +645,6 @@ function SecretForm({ draft, onDraft, onSubmit, rejected }: { draft: string; onD
   );
 }
 
-// --- Status Dot ---
-function StatusDot({ active }: { active: boolean }) {
-  return (
-    <span
-      style={{
-        width: 8,
-        height: 8,
-        borderRadius: "50%",
-        background: active ? "#22C55E" : "#64748B",
-        display: "inline-block",
-        boxShadow: active ? "0 0 8px #22C55E60" : "none",
-        animation: active ? "pulse 2s infinite" : "none",
-      }}
-    />
-  );
-}
-
 async function fetchJson<T>(path: string, secret: string, range?: string): Promise<T> {
   const url = new URL(`${API_BASE}${path}`);
   if (range) url.searchParams.set("range", range);
@@ -1057,10 +1039,6 @@ export default function AdminDashboard() {
         }
         @keyframes admin-spin {
           to { transform: rotate(360deg); }
-        }
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.5; }
         }
         @keyframes shimmer {
           0% { background-position: -200% 0; }

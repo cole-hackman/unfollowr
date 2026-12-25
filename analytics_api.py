@@ -1,7 +1,5 @@
 import hmac
-import logging
 import os
-from typing import Any, Dict
 
 from flask import Blueprint, abort, jsonify, make_response, request
 

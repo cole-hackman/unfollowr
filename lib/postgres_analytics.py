@@ -65,10 +65,6 @@ def ensure_schema() -> bool:
         return False
 
 
-def is_available() -> bool:
-    return bool(get_database_url()) and ensure_schema()
-
-
 def hash_ip(request) -> Optional[str]:
     """Hash of the client address keyed with IP_HASH_SALT; None when that is unset."""
     secret = os.environ.get("IP_HASH_SALT", "").strip()
