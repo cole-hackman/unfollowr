@@ -119,9 +119,6 @@ export function UploadCard() {
         return;
       }
       const { nonFollowers, fans, mutuals } = analyze(parsed);
-      const items = nonFollowers.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
-      const mutualItems = mutuals.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
-      const reverseItems = fans.map(e => ({ username: e.username, followedAt: e.followedAt, customTags: [], unfollowed: false }));
       const followerCount = parsed.followers.length;
       const followingCount = parsed.following.length;
       trackEvent("analysis_run", {
@@ -136,10 +133,10 @@ export function UploadCard() {
         input: hasZip ? "zip" : "files",
         ai_used: false,
       });
-      try { sessionStorage.setItem("unfollowr-items", JSON.stringify(items)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items", JSON.stringify(nonFollowers)); } catch {}
       try { sessionStorage.setItem("unfollowr-stats", JSON.stringify({ followers: followerCount, following: followingCount })); } catch {}
-      try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(reverseItems)); } catch {}
-      try { sessionStorage.setItem("unfollowr-items-mutuals", JSON.stringify(mutualItems)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items-reverse", JSON.stringify(fans)); } catch {}
+      try { sessionStorage.setItem("unfollowr-items-mutuals", JSON.stringify(mutuals)); } catch {}
       try { sessionStorage.setItem("unfollowr-extras", JSON.stringify(parseExtras(sources))); } catch {}
       // Compare with the last upload in this browser, then save this one for next time.
       // The built-in sample files must never replace a real snapshot.
@@ -157,7 +154,7 @@ export function UploadCard() {
       setPhase("complete");
       setProgress(100);
       setEta(0);
-      window.dispatchEvent(new CustomEvent("unfollowr-dataset", { detail: items }));
+      window.dispatchEvent(new CustomEvent("unfollowr-dataset", { detail: nonFollowers }));
       // brief completion state for UX then client-side navigate
       setTimeout(() => {
         try {
