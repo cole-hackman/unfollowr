@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import logging
 import os
 import uuid
@@ -9,6 +10,8 @@ from urllib.parse import urlparse
 
 import psycopg2
 from psycopg2.extras import Json, RealDictCursor
+
+from lib.client_address import client_address
 
 
 CREATE_ANALYTICS_TABLE_SQL = """
@@ -66,15 +69,12 @@ def is_available() -> bool:
     return bool(get_database_url()) and ensure_schema()
 
 
-def get_client_ip(request) -> str:
-    forwarded_for = request.headers.get("X-Forwarded-For", "")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.headers.get("X-Real-IP") or request.remote_addr or "unknown"
-
-
-def hash_ip(request) -> str:
-    return hashlib.sha256(get_client_ip(request).encode("utf-8")).hexdigest()
+def hash_ip(request) -> Optional[str]:
+    """Hash of the client address keyed with IP_HASH_SALT; None when that is unset."""
+    secret = os.environ.get("IP_HASH_SALT", "").strip()
+    if not secret:
+        return None
+    return hmac.new(secret.encode("utf-8"), client_address(request.environ).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def get_or_create_session_id(request) -> Tuple[str, bool]:

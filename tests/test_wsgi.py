@@ -40,6 +40,69 @@ def test_legacy_routes_not_served():
         assert client.get(path).status_code == 404
 
 
+def _limiter_status(headers, remote="10.0.0.1", on_app_service=True):
+    """Spend one address's allowance, then return the status for `headers`."""
+    from flask import Flask
+
+    from lib.rate_limiter import rate_limit, rate_limiter
+
+    app = Flask("limiter-check")
+
+    @app.get("/")
+    @rate_limit(max_requests=2, window_seconds=60)
+    def limited():
+        return "ok"
+
+    if on_app_service:
+        os.environ["WEBSITE_SITE_NAME"] = "check"
+    rate_limiter.requests.clear()
+    try:
+        first = {"Client-Ip": "203.0.113.7:50000"} if on_app_service else {}
+        for _ in range(2):
+            app.test_client().get("/", headers=first, environ_base={"REMOTE_ADDR": "10.0.0.1"})
+        return app.test_client().get("/", headers=headers, environ_base={"REMOTE_ADDR": remote}).status_code
+    finally:
+        os.environ.pop("WEBSITE_SITE_NAME", None)
+        rate_limiter.requests.clear()
+
+
+def test_forwarding_headers_do_not_create_a_new_rate_limit_bucket():
+    # Same visitor on App Service: a new port or extra headers change nothing.
+    for extra in ({"X-Forwarded-For": "198.51.100.1"}, {"X-Real-IP": "198.51.100.1"}, {"X-Client-IP": "198.51.100.1"}):
+        assert _limiter_status({"Client-Ip": "203.0.113.7:50001", **extra}) == 429, extra
+        assert _limiter_status(extra, on_app_service=False) == 429, extra
+    # Off App Service nothing overwrites Client-Ip, so it is ignored too.
+    assert _limiter_status({"Client-Ip": "198.51.100.1:1"}, on_app_service=False) == 429
+    # Different visitors keep separate allowances.
+    assert _limiter_status({"Client-Ip": "203.0.113.8:50000"}) == 200
+    assert _limiter_status({}, remote="10.0.0.2", on_app_service=False) == 200
+
+
+def test_client_address_parsing():
+    from werkzeug.test import EnvironBuilder
+
+    from lib.client_address import client_address, rate_limit_key
+
+    def read(function, header):
+        environ = EnvironBuilder(headers={"Client-Ip": header}, environ_base={"REMOTE_ADDR": "10.0.0.1"}).get_environ()
+        return function(environ)
+
+    os.environ["WEBSITE_SITE_NAME"] = "check"
+    try:
+        assert read(client_address, "203.0.113.7:50000") == "203.0.113.7"
+        assert read(client_address, "203.0.113.7") == "203.0.113.7"
+        assert read(client_address, "[2001:db8::1]:443") == "2001:db8::1"
+        assert read(client_address, "2001:db8::1") == "2001:db8::1"
+        # Anything else falls back to the socket address.
+        for bad in ("", "nonsense", "203.0.113.7, 198.51.100.1", "[2001:db8::1"):
+            assert read(client_address, bad) == "10.0.0.1", bad
+        # One IPv6 network is one visitor.
+        assert read(rate_limit_key, "[2001:db8::1]:1") == read(rate_limit_key, "[2001:db8::ffff]:1")
+        assert read(rate_limit_key, "203.0.113.7:1") == "203.0.113.7"
+    finally:
+        os.environ.pop("WEBSITE_SITE_NAME", None)
+
+
 ADMIN_PATHS = (
     "/api/admin/kpis",
     "/api/admin/trends",
@@ -66,6 +129,29 @@ def test_preflight_is_identical_for_every_path():
         r = _preflight_path(path)
         assert r.status_code == reference.status_code == 204
         assert sorted(r.headers.keys()) == sorted(reference.headers.keys()), path
+
+
+def test_ip_hash_needs_the_server_secret():
+    import hashlib
+    from types import SimpleNamespace
+
+    from lib.postgres_analytics import hash_ip
+
+    request = SimpleNamespace(environ={"REMOTE_ADDR": "203.0.113.7"}, headers={}, remote_addr="203.0.113.7")
+    plain = hashlib.sha256(b"203.0.113.7").hexdigest()
+    try:
+        # Without a secret nothing is stored.
+        for unset in ("", "   "):
+            os.environ["IP_HASH_SALT"] = unset
+            assert hash_ip(request) is None
+        os.environ["IP_HASH_SALT"] = "one"
+        first = hash_ip(request)
+        assert len(first) == 64 and first != plain and first == hash_ip(request)
+        os.environ["IP_HASH_SALT"] = "two"
+        assert hash_ip(request) != first
+    finally:
+        os.environ.pop("IP_HASH_SALT", None)
+    assert hash_ip(request) is None
 
 
 def _preflight_path(path):
