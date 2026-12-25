@@ -40,6 +40,69 @@ def test_legacy_routes_not_served():
         assert client.get(path).status_code == 404
 
 
+def _limiter_status(headers, remote="10.0.0.1", on_app_service=True):
+    """Spend one address's allowance, then return the status for `headers`."""
+    from flask import Flask
+
+    from lib.rate_limiter import rate_limit, rate_limiter
+
+    app = Flask("limiter-check")
+
+    @app.get("/")
+    @rate_limit(max_requests=2, window_seconds=60)
+    def limited():
+        return "ok"
+
+    if on_app_service:
+        os.environ["WEBSITE_SITE_NAME"] = "check"
+    rate_limiter.requests.clear()
+    try:
+        first = {"Client-Ip": "203.0.113.7:50000"} if on_app_service else {}
+        for _ in range(2):
+            app.test_client().get("/", headers=first, environ_base={"REMOTE_ADDR": "10.0.0.1"})
+        return app.test_client().get("/", headers=headers, environ_base={"REMOTE_ADDR": remote}).status_code
+    finally:
+        os.environ.pop("WEBSITE_SITE_NAME", None)
+        rate_limiter.requests.clear()
+
+
+def test_forwarding_headers_do_not_create_a_new_rate_limit_bucket():
+    # Same visitor on App Service: a new port or extra headers change nothing.
+    for extra in ({"X-Forwarded-For": "198.51.100.1"}, {"X-Real-IP": "198.51.100.1"}, {"X-Client-IP": "198.51.100.1"}):
+        assert _limiter_status({"Client-Ip": "203.0.113.7:50001", **extra}) == 429, extra
+        assert _limiter_status(extra, on_app_service=False) == 429, extra
+    # Off App Service nothing overwrites Client-Ip, so it is ignored too.
+    assert _limiter_status({"Client-Ip": "198.51.100.1:1"}, on_app_service=False) == 429
+    # Different visitors keep separate allowances.
+    assert _limiter_status({"Client-Ip": "203.0.113.8:50000"}) == 200
+    assert _limiter_status({}, remote="10.0.0.2", on_app_service=False) == 200
+
+
+def test_client_address_parsing():
+    from werkzeug.test import EnvironBuilder
+
+    from lib.client_address import client_address, rate_limit_key
+
+    def read(function, header):
+        environ = EnvironBuilder(headers={"Client-Ip": header}, environ_base={"REMOTE_ADDR": "10.0.0.1"}).get_environ()
+        return function(environ)
+
+    os.environ["WEBSITE_SITE_NAME"] = "check"
+    try:
+        assert read(client_address, "203.0.113.7:50000") == "203.0.113.7"
+        assert read(client_address, "203.0.113.7") == "203.0.113.7"
+        assert read(client_address, "[2001:db8::1]:443") == "2001:db8::1"
+        assert read(client_address, "2001:db8::1") == "2001:db8::1"
+        # Anything else falls back to the socket address.
+        for bad in ("", "nonsense", "203.0.113.7, 198.51.100.1", "[2001:db8::1"):
+            assert read(client_address, bad) == "10.0.0.1", bad
+        # One IPv6 network is one visitor.
+        assert read(rate_limit_key, "[2001:db8::1]:1") == read(rate_limit_key, "[2001:db8::ffff]:1")
+        assert read(rate_limit_key, "203.0.113.7:1") == "203.0.113.7"
+    finally:
+        os.environ.pop("WEBSITE_SITE_NAME", None)
+
+
 ADMIN_PATHS = (
     "/api/admin/kpis",
     "/api/admin/trends",
@@ -68,6 +131,29 @@ def test_preflight_is_identical_for_every_path():
         assert sorted(r.headers.keys()) == sorted(reference.headers.keys()), path
 
 
+def test_ip_hash_needs_the_server_secret():
+    import hashlib
+    from types import SimpleNamespace
+
+    from lib.postgres_analytics import hash_ip
+
+    request = SimpleNamespace(environ={"REMOTE_ADDR": "203.0.113.7"}, headers={}, remote_addr="203.0.113.7")
+    plain = hashlib.sha256(b"203.0.113.7").hexdigest()
+    try:
+        # Without a secret nothing is stored.
+        for unset in ("", "   "):
+            os.environ["IP_HASH_SALT"] = unset
+            assert hash_ip(request) is None
+        os.environ["IP_HASH_SALT"] = "one"
+        first = hash_ip(request)
+        assert len(first) == 64 and first != plain and first == hash_ip(request)
+        os.environ["IP_HASH_SALT"] = "two"
+        assert hash_ip(request) != first
+    finally:
+        os.environ.pop("IP_HASH_SALT", None)
+    assert hash_ip(request) is None
+
+
 def _preflight_path(path):
     return client.options(
         path,
@@ -79,6 +165,54 @@ def test_admin_latency_with_secret_degrades_without_insights():
     r = client.get("/api/admin/latency", headers={"Authorization": "Bearer test-secret"})
     assert r.status_code == 200
     assert r.get_json()["available"] is False
+
+
+class _CountingBody:
+    """A request body that records how much of it was read."""
+
+    def __init__(self, size):
+        self.left, self.read_bytes = size, 0
+
+    def read(self, size=-1):
+        size = self.left if size is None or size < 0 else min(size, self.left)
+        self.left -= size
+        self.read_bytes += size
+        return b" " * size
+
+    readline = read
+
+
+def _post_event(body, **environ):
+    return client.post(
+        "/api/analytics/event",
+        content_type="application/json",
+        headers={"Origin": "https://www.unfollowr.app"},
+        environ_overrides={"wsgi.input": body, **environ},
+    )
+
+
+def test_oversized_body_is_refused_before_it_is_read():
+    body = _CountingBody(5_000_000)
+    r = _post_event(body, CONTENT_LENGTH="5000000")
+    assert r.status_code == 413
+    assert body.read_bytes == 0
+    assert r.headers["Access-Control-Allow-Origin"] == "https://www.unfollowr.app"
+
+
+def test_body_without_a_length_stops_at_the_cap():
+    # Chunked upload: gunicorn sets wsgi.input_terminated and no length.
+    body = _CountingBody(5_000_000)
+    r = _post_event(body, CONTENT_LENGTH="", **{"wsgi.input_terminated": True})
+    assert r.status_code == 400
+    assert body.read_bytes <= wsgi.app.config["MAX_CONTENT_LENGTH"]
+
+
+def test_oversized_body_is_refused_the_same_way_on_every_path():
+    answers = {
+        (r.status_code, r.data)
+        for r in (client.post(path, data=b"x" * 20_000) for path in ADMIN_PATHS + ("/", "/api/definitely-missing"))
+    }
+    assert len(answers) == 1 and answers.pop()[0] == 413
 
 
 def test_all_time_range_is_accepted():

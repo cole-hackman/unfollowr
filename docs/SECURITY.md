@@ -3,7 +3,7 @@
 Sources: `wsgi.py`, `analytics_api.py`, `lib/`, `next/lib/`,
 `next/public/staticwebapp.config.json`, `docs/decisions.md`. This describes
 intent and what the code was read to do; it is not an audit. The root
-`SECURITY.md` describes the older Flask app and has the reporting guidance.
+`SECURITY.md` is the public policy and says how to report a problem.
 
 - **Data we hold, and how sensitive:**
   - In the visitor's browser only: the parsed lists (`sessionStorage`), and
@@ -14,9 +14,10 @@ intent and what the code was read to do; it is not an audit. The root
     browser, OS and device type on page views, a random session ID (a 30-day
     cookie) and a hash of the IP address. A hashed IP is pseudonymous, not
     anonymous.
-  - Secrets: `DATABASE_URL`, `ADMIN_SECRET`,
+  - Secrets: `DATABASE_URL`, `ADMIN_SECRET`, `IP_HASH_SALT`,
     `APPLICATIONINSIGHTS_CONNECTION_STRING`, set on the App Service. None
-    belong in the repo.
+    belong in the repo. `IP_HASH_SALT` keys the IP hash: without it no hash is
+    stored, and rows from before it was added keep their unkeyed hash.
 - **Trust boundaries:**
   - The export file is untrusted input, parsed in the browser.
   - Everything sent to the API is untrusted; anyone can post an event.
@@ -47,7 +48,8 @@ intent and what the code was read to do; it is not an audit. The root
   - No user accounts, so no per-user access rules.
   - Anyone with access to the visitor's browser profile can read the saved
     lists. The results page can delete the snapshot.
-  - TODO(Cole): anything else accepted?
+  - Nothing else is accepted. A new risk goes to Cole first (assumed
+    2026-12-24).
 - **Changes that always need Cole:** anything that sends list contents off the
   device, a new served route, CORS or CSP changes, what analytics collects,
   database schema or data, `.github/workflows/`, DNS, Azure or Render

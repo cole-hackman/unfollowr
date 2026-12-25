@@ -111,8 +111,8 @@ flowchart LR
 
 Requirements:
 
-- [Node 18+](https://nodejs.org/) for the app
-- [Python 3.11](https://www.python.org/downloads/) only if you want the analytics service or the legacy app
+- [Node 22](https://nodejs.org/) for the app
+- [Python 3.12](https://www.python.org/downloads/) only if you want the analytics service or the legacy app
 
 The frontend is self-contained — the product works with no backend at all.
 
@@ -123,8 +123,14 @@ npm install
 npm run dev    # http://localhost:3001
 ```
 
-Then upload the followers/following HTML or JSON files from Instagram's
-"Download your information" export.
+Then upload the ZIP from Instagram's "Download your information" export, or the
+followers and following files (HTML or JSON) inside it.
+
+Run every check that CI runs, from the repo root:
+
+```bash
+bash scripts/check.sh   # frontend tests and build, API tests
+```
 
 <details>
 <summary><b>Running the Flask service (analytics collector + legacy app)</b></summary>
@@ -138,8 +144,12 @@ python app.py   # http://localhost:5000
 
 Set `DATABASE_URL` for Postgres analytics and `GEMINI_API_KEY` for the legacy
 classification path; without them the app runs with those features disabled.
-There is no `.env.example` — those two plus `SESSION_SECRET`, `ADMIN_SECRET`,
-and `ADMIN_PASSWORD_HASH` are the full set.
+The legacy app also reads `SESSION_SECRET` and `ADMIN_PASSWORD_HASH`, and the
+admin API reads `ADMIN_SECRET`. There is no `.env.example`.
+
+Production runs `wsgi.py`, which serves only the analytics and admin API. After
+`scripts/check.sh`, `.venv-check/bin/python scripts/local_api.py` runs it on a
+throwaway local Postgres.
 
 </details>
 
@@ -181,29 +191,25 @@ change without notice.
 ## 🚧 Known limitations and failure modes
 
 - The export format is the single point of failure. Instagram can reshape the
-  HTML/JSON at any time, and there are **no automated tests** — no parser
-  fixtures, no CI — so a format change would surface as user reports, not a
-  failing build.
-- The Next app's own `/api/metrics` route validates events and then discards
-  them; it stores nothing. The real analytics path is the Flask endpoint, and
-  it silently no-ops unless `NEXT_PUBLIC_API_URL` was set at build time.
-- Two env vars name the same backend (`NEXT_PUBLIC_API_URL` in
-  `lib/analytics.ts`, `NEXT_PUBLIC_API_BASE_URL` in `lib/metrics.ts`) — set
-  one and the other's events silently vanish.
+  HTML/JSON at any time. Parser tests run in CI on fixtures of the known shapes,
+  so they catch a broken parser, not a format nobody has seen yet. The JSON shape
+  was also checked against a real export; the HTML shape was not.
+- Usage analytics silently do nothing unless `NEXT_PUBLIC_API_URL` was set at
+  build time.
 - Heuristic segmentation fails in predictable ways: a friend with "designer"
   in their bio becomes a creator; a brand without brand-words passes as a
   person.
-- Observability is the analytics events themselves. No error tracking, no
-  alerting — a client-side parse failure is invisible unless a user emails.
+- A failed analysis is recorded as an error type and a stage, with no file
+  details, so a report from the user is often still needed to fix it.
 
 ---
 
 ## 🧭 What I'd do next
 
-1. **Parser fixture tests** built from sanitized real exports — the
-   highest-risk surface has zero coverage today.
-2. **Collapse the two analytics helpers into one** and delete the dead
-   `/api/metrics` route.
+1. **Check the HTML parser against a real export.** Its fixtures are built from
+   the known shape, not from a real file.
+2. **Delete the unused `next/lib/metrics.ts`**, a second analytics helper that
+   posts to a route that does not exist.
 3. **Archive the legacy Flask upload UI** so the repo contains one product,
    keeping the analytics service.
 4. **Explore opt-in LLM segmentation** for users willing to send usernames
@@ -216,7 +222,8 @@ change without notice.
 | Layer | Technology |
 |---|---|
 | App (live) | Next.js 14 · React 18 · TypeScript · Tailwind CSS · Chart.js |
-| Analytics service | Flask · Python 3.11 · PostgreSQL |
+| Analytics service | Flask · Python 3.12 · PostgreSQL |
+| Tests and CI | Vitest · Python API tests · GitHub Actions |
 | Legacy app | Flask · BeautifulSoup · Gemini |
 
 ## About
