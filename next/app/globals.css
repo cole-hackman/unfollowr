@@ -41,6 +41,24 @@ body {
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* Upload progress bar: fades in, grows from zero, then eases to each new width. */
+.progress-track {
+  animation: progress-fade 0.3s ease;
+}
+
+.progress-fill {
+  transition: width 0.4s ease-out;
+  animation: progress-grow 0.4s ease-out;
+}
+
+@keyframes progress-fade {
+  from { opacity: 0; }
+}
+
+@keyframes progress-grow {
+  from { width: 0; }
+}
+
 .hero-rain {
   position: absolute;
   inset: 0;

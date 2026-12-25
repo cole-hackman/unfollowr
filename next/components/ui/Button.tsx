@@ -1,9 +1,7 @@
 "use client";
-import { motion, type HTMLMotionProps } from "framer-motion";
 import clsx from "clsx";
 
-type Props = Omit<HTMLMotionProps<"button">, "ref" | "children"> & {
-  children?: React.ReactNode;
+type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "outline" | "ghost";
   iconLeft?: React.ReactNode;
   size?: "sm" | "md" | "lg";
@@ -11,12 +9,11 @@ type Props = Omit<HTMLMotionProps<"button">, "ref" | "children"> & {
 
 export function Button({ variant="primary", size="md", className, iconLeft, children, ...rest }: Props) {
   return (
-    <motion.button
-      whileTap={{ scale: 0.98 }}
+    <button
       className={clsx(
         [
           "inline-flex items-center justify-center gap-2 font-medium",
-          "transition",
+          "transition active:scale-[0.98]",
           "disabled:pointer-events-none disabled:opacity-60",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--primary-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]",
           "rounded-[var(--r-md)]",
@@ -42,6 +39,6 @@ export function Button({ variant="primary", size="md", className, iconLeft, chil
       {...rest}
     >
       {iconLeft}{children}
-    </motion.button>
+    </button>
   );
 }

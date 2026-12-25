@@ -2,7 +2,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { motion } from "framer-motion";
 import { Upload, FileText, X, Sparkles } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { analyze, parseExtras, parseInstagram, readExportFiles } from "@/lib/parse/instagram";
@@ -299,18 +298,12 @@ export function UploadCard() {
 
         {/* Progress (shown only when analyzing) */}
         {progress > 0 && !error && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[color:var(--primary-soft)]"
-          >
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ type: "tween", ease: "easeOut", duration: 0.4 }}
-              className="h-2 rounded-full bg-[color:var(--primary)]"
+          <div className="progress-track mt-4 h-2 w-full overflow-hidden rounded-full bg-[color:var(--primary-soft)]">
+            <div
+              className="progress-fill h-2 rounded-full bg-[color:var(--primary)]"
+              style={{ width: `${progress}%` }}
             />
-          </motion.div>
+          </div>
         )}
         {progress > 0 && phase !== "idle" && (
           <p className="mt-2 text-center text-xs text-[color:var(--text-muted)]">
