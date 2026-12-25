@@ -5,7 +5,6 @@ Implements PRD: Guaranteed + Heuristic Categories for Unfollowr
 
 import json
 import os
-import re
 from typing import Dict, List, Set, Optional, Tuple
 from dataclasses import dataclass
 import logging

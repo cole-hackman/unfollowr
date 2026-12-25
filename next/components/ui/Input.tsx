@@ -2,11 +2,9 @@
 import clsx from "clsx";
 import type * as React from "react";
 
-type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & {
-  invalid?: boolean;
-};
+type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "size">;
 
-export function Input({ className, invalid, ...rest }: Props) {
+export function Input({ className, ...rest }: Props) {
   return (
     <input
       className={clsx(
@@ -20,10 +18,8 @@ export function Input({ className, invalid, ...rest }: Props) {
           "focus-visible:ring-2 focus-visible:ring-[color:var(--primary-soft)] focus-visible:border-[color:var(--primary)]",
           "disabled:pointer-events-none disabled:opacity-60",
         ],
-        invalid && "border-[color:var(--danger)] focus-visible:ring-[color:var(--danger-soft)] focus-visible:border-[color:var(--danger)]",
         className
       )}
-      aria-invalid={invalid || rest["aria-invalid"]}
       {...rest}
     />
   );

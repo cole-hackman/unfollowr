@@ -80,7 +80,6 @@ type RecentItem = {
     accounts_count?: number;
     non_followers?: number;
     export_format?: string;
-    ai_used?: boolean;
     parse_ms?: number | null;
   };
 };
