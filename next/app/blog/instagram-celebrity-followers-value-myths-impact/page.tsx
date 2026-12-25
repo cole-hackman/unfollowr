@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import Script from "next/script";
 import { ArrowLeft, Clock } from "lucide-react";
-import Image from "next/image";
+import { BlogImage } from "@/components/BlogImage";
 
 export const metadata: Metadata = {
   title: "Instagram Celebrity Followers: Value, Myths & Real Impact | Unfollowr",
@@ -34,12 +34,12 @@ export default function Blog2Page() {
         </header>
 
         <div className="mb-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-          <Image 
-            src="/blog/Social-media-manager-checking-celebrity-followers.jpeg" 
-            alt="Social media manager checking celebrity followers" 
-            width={1200} 
-            height={630} 
-            className="w-full h-auto object-cover"
+          <BlogImage
+            name="Social-media-manager-checking-celebrity-followers"
+            alt="Social media manager checking celebrity followers"
+            width={1280}
+            height={714}
+            priority
           />
         </div>
 
@@ -131,12 +131,11 @@ export default function Blog2Page() {
           </p>
 
           <div className="my-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-            <Image 
-              src="/blog/Analyst-reviewing-passive-celebrity-followers-list.jpeg" 
-              alt="Analyst reviewing passive celebrity followers list" 
-              width={1200} 
-              height={630} 
-              className="w-full h-auto object-cover"
+            <BlogImage
+              name="Analyst-reviewing-passive-celebrity-followers-list"
+              alt="Analyst reviewing passive celebrity followers list"
+              width={1280}
+              height={714}
             />
           </div>
 
@@ -153,12 +152,11 @@ export default function Blog2Page() {
           </p>
 
           <div className="my-8 overflow-hidden rounded-2xl border border-[#E2E8F0]">
-            <Image 
-              src="/blog/Infographic-debunking-celebrity-follower-myths.jpeg" 
-              alt="Infographic debunking celebrity follower myths" 
-              width={1200} 
-              height={630} 
-              className="w-full h-auto object-cover"
+            <BlogImage
+              name="Infographic-debunking-celebrity-follower-myths"
+              alt="Infographic debunking celebrity follower myths"
+              width={1073}
+              height={720}
             />
           </div>
 
