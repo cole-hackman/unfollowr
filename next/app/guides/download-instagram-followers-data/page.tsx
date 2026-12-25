@@ -1,12 +1,13 @@
-import { Metadata } from "next";
-import Script from "next/script";
+import { JsonLd } from "@/components/JsonLd";
+import { faqPageSchema } from "@/lib/faq";
+import { pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Download, Clock, Smartphone, Monitor } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Download Instagram Followers Data (Guide) | Unfollowr",
   description: "Step-by-step instructions to download your Instagram data export on iPhone, Android, or desktop.",
-  alternates: { canonical: "/guides/download-instagram-followers-data" },
-};
+  path: "/guides/download-instagram-followers-data",
+});
 
 const faqData = [
   {
@@ -25,21 +26,8 @@ const faqData = [
 
 export default function DownloadInstagramDataGuide() {
   return (
-    <>
-      <Script id="guide-faq-schema" type="application/ld+json" strategy="beforeInteractive">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: faqData.map(item => ({
-            "@type": "Question",
-            name: item.question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: item.answer
-            }
-          }))
-        })}
-      </Script>
+    <main>
+      <JsonLd data={faqPageSchema(faqData)} />
       
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
@@ -78,10 +66,10 @@ export default function DownloadInstagramDataGuide() {
           </p>
 
           <div className="my-8 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-            <h3 className="flex items-center gap-2 font-semibold text-[#0F172A]">
+            <h2 className="flex items-center gap-2 font-semibold text-[#0F172A]">
               <Clock className="h-5 w-5 text-[#2f6bff]" />
               Before You Start
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-[#475569]">
               Make sure you have access to the email address associated with your Instagram account. 
               Instagram will send a download link to this email when your export is ready.
@@ -215,7 +203,7 @@ export default function DownloadInstagramDataGuide() {
           </div>
         </div>
       </article>
-    </>
+    </main>
   );
 }
 
