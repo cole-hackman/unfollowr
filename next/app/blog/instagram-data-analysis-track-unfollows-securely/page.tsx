@@ -58,7 +58,7 @@ export default function Blog1Page() {
           </p>
 
           <h2>Key Takeaways</h2>
-          <div className="overflow-x-auto my-6">
+          <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
               <thead className="bg-[#F8FAFC]">
                 <tr>
@@ -152,7 +152,7 @@ export default function Blog1Page() {
             The biggest mistake people make is downloading a random unfollower app and handing it their Instagram login. Many third-party apps require login credentials, violate Instagram's Terms of Service, and risk bans or data theft. Even if the app looks polished, you have no way to verify what it does with your password once you've typed it in.
           </p>
 
-          <div className="rounded-xl border border-red-200 bg-red-50 p-5 my-6">
+          <div className="not-prose rounded-xl border border-red-200 bg-red-50 p-5 my-6">
             <strong className="text-red-800">Warning:</strong>
             <p className="mt-2 text-sm text-red-800 mb-0">Using unauthorized third-party apps that access your Instagram account via your credentials or unofficial API connections directly violates Instagram's Terms of Service. This can result in temporary action blocks, shadowbans, or permanent account suspension.</p>
           </div>
@@ -230,7 +230,7 @@ export default function Blog1Page() {
             </p>
             <a
               href="/"
-              className="mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="not-prose mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
             >
               Analyze Your Data Locally
             </a>

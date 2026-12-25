@@ -12,7 +12,7 @@ type Props = {
 // The export has no image optimizer, so the two WebP widths are committed next to each JPEG.
 export function BlogImage({ name, alt, width, height, priority = false }: Props) {
   return (
-    <picture>
+    <picture className="not-prose">
       <source
         type="image/webp"
         srcSet={`/blog/${name}-768.webp 768w, /blog/${name}-${width}.webp ${width}w`}
