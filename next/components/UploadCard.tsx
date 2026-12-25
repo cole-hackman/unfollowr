@@ -158,7 +158,6 @@ export function UploadCard() {
       setPhase("complete");
       setProgress(100);
       setEta(0);
-      window.dispatchEvent(new CustomEvent("unfollowr-dataset", { detail: items }));
       // brief completion state for UX then client-side navigate
       setTimeout(() => {
         try {

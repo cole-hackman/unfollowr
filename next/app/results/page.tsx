@@ -103,14 +103,6 @@ export default function ResultsPage() {
       const raw = sessionStorage.getItem("unfollowr-items");
       if (raw) setItems(JSON.parse(raw));
     } catch {}
-    function onData(e: any) {
-      const list = e.detail as Item[];
-      setItems(list);
-      try { sessionStorage.setItem("unfollowr-items", JSON.stringify(list)); } catch {}
-      setStableCounts(readStableCounts());
-    }
-    window.addEventListener("unfollowr-dataset", onData as any);
-    return () => window.removeEventListener("unfollowr-dataset", onData as any);
   }, []);
 
   useEffect(() => { try { localStorage.setItem("unfollowr-view", view); } catch {} }, [view]);
