@@ -1,12 +1,13 @@
-import { Metadata } from "next";
-import Script from "next/script";
+import { JsonLd } from "@/components/JsonLd";
+import { faqPageSchema } from "@/lib/faq";
+import { pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Who Doesn't Follow You Back on Instagram (Guide) | Unfollowr",
   description: "Step-by-step way to find non-followers using Instagram’s data export. No login required.",
-  alternates: { canonical: "/guides/how-to-see-who-doesnt-follow-you-instagram" },
-};
+  path: "/guides/how-to-see-who-doesnt-follow-you-instagram",
+});
 
 const faqData = [
   {
@@ -25,21 +26,8 @@ const faqData = [
 
 export default function HowToSeeUnfollowersGuide() {
   return (
-    <>
-      <Script id="guide-faq-schema" type="application/ld+json" strategy="beforeInteractive">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: faqData.map(item => ({
-            "@type": "Question",
-            name: item.question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: item.answer
-            }
-          }))
-        })}
-      </Script>
+    <main>
+      <JsonLd data={faqPageSchema(faqData)} />
       
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
@@ -217,7 +205,7 @@ export default function HowToSeeUnfollowersGuide() {
           </div>
         </div>
       </article>
-    </>
+    </main>
   );
 }
 

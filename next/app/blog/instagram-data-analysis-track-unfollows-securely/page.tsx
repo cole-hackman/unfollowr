@@ -1,17 +1,19 @@
-import { Metadata } from "next";
-import Script from "next/script";
+import { JsonLd } from "@/components/JsonLd";
+import { blogPostingSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Clock } from "lucide-react";
 import { BlogImage } from "@/components/BlogImage";
 
-export const metadata: Metadata = {
-  title: "Instagram Data Analysis: Track Unfollows Securely in 2026 | Unfollowr",
+export const metadata = pageMeta({
+  title: "Instagram Data Analysis: Track Unfollows Securely in 2026",
   description: "Learn how to use Instagram's official data export feature to analyze followers safely without risking account security.",
-  alternates: { canonical: "/blog/instagram-data-analysis-track-unfollows-securely" },
-};
+  path: "/blog/instagram-data-analysis-track-unfollows-securely",
+  image: { url: "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg", width: 1280, height: 714, alt: "Woman downloading Instagram data in home office" },
+  publishedTime: "2026-04-05T08:00:00+08:00",
+});
 
 export default function Blog1Page() {
   return (
-    <>
+    <main>
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
           href="/blog" 
@@ -255,24 +257,15 @@ export default function Blog1Page() {
           </div>
         </div>
       </article>
-      
-      <Script id="article-1-schema" type="application/ld+json" strategy="beforeInteractive">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BlogPosting",
-          "headline": "Instagram Data Analysis: Track Unfollows Securely in 2026",
-          "image": [
-            "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg"
-          ],
-          "datePublished": "2026-04-05T08:00:00+08:00",
-          "dateModified": "2026-04-05T08:00:00+08:00",
-          "author": [{
-              "@type": "Person",
-              "name": "Unfollowr Team",
-              "url": "https://www.unfollowr.app/blog"
-            }]
+
+      <JsonLd
+        data={blogPostingSchema({
+          headline: "Instagram Data Analysis: Track Unfollows Securely in 2026",
+          path: "/blog/instagram-data-analysis-track-unfollows-securely",
+          image: "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg",
+          published: "2026-04-05T08:00:00+08:00",
         })}
-      </Script>
-    </>
+      />
+    </main>
   );
 }

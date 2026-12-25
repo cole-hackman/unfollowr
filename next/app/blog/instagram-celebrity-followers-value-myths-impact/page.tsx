@@ -1,17 +1,19 @@
-import { Metadata } from "next";
-import Script from "next/script";
+import { JsonLd } from "@/components/JsonLd";
+import { blogPostingSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Clock } from "lucide-react";
 import { BlogImage } from "@/components/BlogImage";
 
-export const metadata: Metadata = {
-  title: "Instagram Celebrity Followers: Value, Myths & Real Impact | Unfollowr",
+export const metadata = pageMeta({
+  title: "Instagram Celebrity Followers: Value, Myths & Real Impact",
   description: "Discover why celebrity followers rarely boost your engagement rate, what they're actually good for, and how to focus on real Instagram growth.",
-  alternates: { canonical: "/blog/instagram-celebrity-followers-value-myths-impact" },
-};
+  path: "/blog/instagram-celebrity-followers-value-myths-impact",
+  image: { url: "/blog/Social-media-manager-checking-celebrity-followers.jpeg", width: 1280, height: 714, alt: "Social media manager checking celebrity followers" },
+  publishedTime: "2026-04-05T08:00:00+08:00",
+});
 
 export default function Blog2Page() {
   return (
-    <>
+    <main>
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
           href="/blog" 
@@ -264,24 +266,15 @@ export default function Blog2Page() {
           </div>
         </div>
       </article>
-      
-      <Script id="article-2-schema" type="application/ld+json" strategy="beforeInteractive">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BlogPosting",
-          "headline": "Instagram Celebrity Followers: Value, Myths & Real Impact",
-          "image": [
-            "/blog/Social-media-manager-checking-celebrity-followers.jpeg"
-          ],
-          "datePublished": "2026-04-05T08:00:00+08:00",
-          "dateModified": "2026-04-05T08:00:00+08:00",
-          "author": [{
-              "@type": "Person",
-              "name": "Unfollowr Team",
-              "url": "https://www.unfollowr.app/blog"
-            }]
+
+      <JsonLd
+        data={blogPostingSchema({
+          headline: "Instagram Celebrity Followers: Value, Myths & Real Impact",
+          path: "/blog/instagram-celebrity-followers-value-myths-impact",
+          image: "/blog/Social-media-manager-checking-celebrity-followers.jpeg",
+          published: "2026-04-05T08:00:00+08:00",
         })}
-      </Script>
-    </>
+      />
+    </main>
   );
 }

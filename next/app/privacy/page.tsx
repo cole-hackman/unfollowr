@@ -1,10 +1,10 @@
-import { Metadata } from "next";
+import { pageMeta } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Privacy Policy | Unfollowr",
   description: "How Unfollowr handles your data. Local-first processing with privacy by default.",
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
