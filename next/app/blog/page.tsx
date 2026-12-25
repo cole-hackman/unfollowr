@@ -1,11 +1,11 @@
-import { Metadata } from "next";
+import { pageMeta } from "@/lib/pageMeta";
 import { LineChart, Star, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Unfollowr Blog | Instagram Analytics & Audience Insights",
   description: "Read our latest articles on Instagram growth, follower analytics, privacy, and audience engagement strategies.",
-  alternates: { canonical: "/blog" },
-};
+  path: "/blog",
+});
 
 const blogPosts = [
   {

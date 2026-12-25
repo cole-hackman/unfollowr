@@ -1,11 +1,11 @@
-import { Metadata } from "next";
+import { pageMeta } from "@/lib/pageMeta";
 import { BookOpen, Shield, Download, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Instagram Guides & Resources | Unfollowr",
   description: "Guides on tracking unfollowers, downloading your Instagram export, and using safe tools.",
-  alternates: { canonical: "/guides" },
-};
+  path: "/guides",
+});
 
 const guides = [
   {
