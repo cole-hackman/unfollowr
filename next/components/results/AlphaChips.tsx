@@ -1,7 +1,6 @@
 "use client";
 import clsx from "clsx";
-
-const letters = ["All", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), "#"];
+import { ALPHA_CHIPS } from "@/lib/resultsFilter";
 
 export function AlphaChips({
   active,
@@ -12,7 +11,7 @@ export function AlphaChips({
 }) {
   return (
     <div className="mt-4 flex gap-1.5 overflow-x-auto rounded-[var(--r-lg)] border border-[color:var(--border)] bg-[color:var(--surface)] p-1.5">
-      {letters.map((l) => (
+      {ALPHA_CHIPS.map((l) => (
         <button
           key={l}
           type="button"

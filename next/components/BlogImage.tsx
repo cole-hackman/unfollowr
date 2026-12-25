@@ -16,7 +16,7 @@ export function BlogImage({ name, alt, width, height, priority = false }: Props)
       <source
         type="image/webp"
         srcSet={`/blog/${name}-768.webp 768w, /blog/${name}-${width}.webp ${width}w`}
-        sizes="(min-width: 768px) 720px, calc(100vw - 48px)"
+        sizes="(min-width: 48rem) 45rem, calc(100vw - 3rem)"
       />
       <img
         src={`/blog/${name}.jpeg`}
