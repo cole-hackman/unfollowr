@@ -1,11 +1,11 @@
 import { JsonLd } from "@/components/JsonLd";
 import { faqPageSchema } from "@/lib/faq";
-import { pageMeta } from "@/lib/pageMeta";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Download, Clock, Smartphone, Monitor } from "lucide-react";
 
 export const metadata = pageMeta({
   title: "Download Instagram Followers Data (Guide) | Unfollowr",
-  description: "Step-by-step instructions to download your Instagram data export on iPhone, Android, or desktop.",
+  description: "How to request and download your Instagram followers and following lists, step by step, on an iPhone, Android or desktop.",
   path: "/guides/download-instagram-followers-data",
 });
 
@@ -27,6 +27,7 @@ const faqData = [
 export default function DownloadInstagramDataGuide() {
   return (
     <main>
+      <JsonLd data={breadcrumbSchema("/guides/download-instagram-followers-data")} />
       <JsonLd data={faqPageSchema(faqData)} />
       
       <article className="mx-auto max-w-3xl px-6 py-12">
@@ -196,7 +197,7 @@ export default function DownloadInstagramDataGuide() {
             </p>
             <a
               href="/"
-              className="mt-4 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="mt-4 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
             >
               Try Unfollowr Free
             </a>
