@@ -20,8 +20,8 @@ the home and results pages viewed at desktop width and 375px. "(assumed
   - Results: an empty state that says why and offers a way out
     (`next/components/results/EmptyState.tsx`).
   - Marking and bulk-keeping can be undone. Deleting the snapshot cannot.
-  - Known gaps: a damaged ZIP, or a single empty or non-ZIP file, leaves the
-    progress bar part way with no message.
+  - Known gap: a single JSON or HTML file leaves the progress bar part way with
+    no message while the card waits for the second file.
 - **Mobile and accessibility minimums:** home and results have no sideways
   scroll at 375px. Icon-only buttons have `aria-label`; errors use
   `role="alert"`. Light theme only; dark mode is not planned (assumed
