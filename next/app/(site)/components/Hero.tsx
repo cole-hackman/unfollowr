@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/Button";
+import { ExportFlow } from "@/components/ExportFlow";
 import { Shield, ArrowRight } from "lucide-react";
 
 export function Hero() {
@@ -42,6 +43,7 @@ export function Hero() {
             How it works
           </Button>
         </div>
+        <ExportFlow />
       </div>
     </section>
   );

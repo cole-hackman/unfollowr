@@ -1,9 +1,10 @@
-import { pageMeta } from "@/lib/pageMeta";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { LineChart, Star, ArrowRight } from "lucide-react";
 
 export const metadata = pageMeta({
-  title: "Unfollowr Blog | Instagram Analytics & Audience Insights",
-  description: "Read our latest articles on Instagram growth, follower analytics, privacy, and audience engagement strategies.",
+  title: "Instagram Analytics & Audience Insights Blog | Unfollowr",
+  description: "Articles on Instagram follower analytics and privacy: how to track unfollows safely and what celebrity followers are worth.",
   path: "/blog",
 });
 
@@ -27,6 +28,7 @@ const blogPosts = [
 export default function BlogIndexPage() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
+      <JsonLd data={breadcrumbSchema("/blog")} />
       <div className="mb-12 text-center">
         <h1 className="text-4xl font-bold text-[#0F172A]">Unfollowr Blog</h1>
         <p className="mt-4 text-lg text-[#64748B]">
@@ -56,7 +58,7 @@ export default function BlogIndexPage() {
                   <ArrowRight className="h-5 w-5 shrink-0 text-[#94A3B8] transition group-hover:translate-x-1 group-hover:text-[#2f6bff]" />
                 </div>
                 <p className="mt-2 text-[#64748B]">{post.description}</p>
-                <span className="mt-3 inline-block text-sm text-[#94A3B8]">{post.readTime}</span>
+                <span className="mt-3 inline-block text-sm text-[#64748B]">{post.readTime}</span>
               </div>
             </a>
           );
@@ -70,7 +72,7 @@ export default function BlogIndexPage() {
         </p>
         <a
           href="/"
-          className="mt-4 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+          className="mt-4 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
         >
           Analyze Your Audience
         </a>

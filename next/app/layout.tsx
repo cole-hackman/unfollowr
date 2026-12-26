@@ -1,8 +1,7 @@
 export const metadata = {
   metadataBase: new URL("https://www.unfollowr.app"),
-  title: "Instagram Unfollowers Tracker — Free, No Login | Unfollowr",
-  description:
-    "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline\u2014no login, 100% private. Upload your Instagram export today.",
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   keywords: [
     "instagram unfollowers",
     "who unfollowed me instagram",
@@ -23,7 +22,7 @@ export const metadata = {
     },
   },
   openGraph: {
-    title: "Instagram Unfollowers Tracker — Free, No Login | Unfollowr",
+    title: HOME_TITLE,
     description:
       "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline\u2014no login, 100% private. Upload your Instagram export today.",
     url: "https://www.unfollowr.app",
@@ -34,7 +33,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Instagram Unfollowers Tracker — Free, No Login | Unfollowr",
+    title: HOME_TITLE,
     description:
       "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline\u2014no login, 100% private.",
     images: [DEFAULT_SHARE_IMAGE.url]
@@ -45,8 +44,7 @@ export const metadata = {
 };
 
 import "./globals.css";
-import { JsonLd } from "@/components/JsonLd";
-import { DEFAULT_SHARE_IMAGE, SITE_NAME } from "@/lib/pageMeta";
+import { DEFAULT_SHARE_IMAGE, HOME_DESCRIPTION, HOME_TITLE, SITE_NAME } from "@/lib/pageMeta";
 import { AppChrome } from "@/components/AppChrome";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import { WebVitalsReporter } from "@/components/WebVitalsReporter";
@@ -58,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" href="/brand/mark.svg" type="image/svg+xml" />
         <link rel="icon" href="/brand/icon-192.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
         <link
           rel="preconnect"
           href="https://fonts.googleapis.com"
@@ -75,28 +74,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-[color:var(--bg)] text-[color:var(--text)]">
         <PageViewTracker />
         <WebVitalsReporter />
-        <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "WebApplication",
-            name: "Unfollowr",
-            url: "https://www.unfollowr.app",
-            description: "Instagram unfollowers tracker that analyzes your Instagram data export locally in your browser to show who doesn't follow you back. No login, private, and runs entirely in-browser.",
-            applicationCategory: "UtilitiesApplication",
-            operatingSystem: "All",
-            featureList: [
-              "Local processing in the browser",
-              "Upload Instagram export (JSON or HTML)",
-              "Instant results",
-              "Non-followers, fans and mutuals"
-            ],
-            provider: {
-              "@type": "Organization",
-              name: "Unfollowr",
-              url: "https://www.unfollowr.app"
-            }
-          }}
-        />
         <AppChrome>{children}</AppChrome>
       </body>
     </html>

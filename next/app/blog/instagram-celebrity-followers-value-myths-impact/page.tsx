@@ -1,11 +1,11 @@
 import { JsonLd } from "@/components/JsonLd";
-import { blogPostingSchema, pageMeta } from "@/lib/pageMeta";
+import { blogPostingSchema, breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Clock } from "lucide-react";
 import { BlogImage } from "@/components/BlogImage";
 
 export const metadata = pageMeta({
   title: "Instagram Celebrity Followers: Value, Myths & Real Impact",
-  description: "Discover why celebrity followers rarely boost your engagement rate, what they're actually good for, and how to focus on real Instagram growth.",
+  description: "Why celebrity followers rarely lift your engagement rate, what they are good for, and where real Instagram growth comes from.",
   path: "/blog/instagram-celebrity-followers-value-myths-impact",
   image: { url: "/blog/Social-media-manager-checking-celebrity-followers.jpeg", width: 1280, height: 714, alt: "Social media manager checking celebrity followers" },
   publishedTime: "2026-04-05T08:00:00+08:00",
@@ -14,6 +14,7 @@ export const metadata = pageMeta({
 export default function Blog2Page() {
   return (
     <main>
+      <JsonLd data={breadcrumbSchema("/blog/instagram-celebrity-followers-value-myths-impact")} />
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
           href="/blog" 
@@ -45,7 +46,7 @@ export default function Blog2Page() {
           />
         </div>
 
-        <div className="prose prose-slate max-w-none prose-h2:text-[#0F172A] prose-h3:text-[#0F172A] prose-p:text-[#475569] prose-a:text-[#2f6bff] prose-li:text-[#475569]">
+        <div className="prose prose-slate max-w-none prose-h2:text-[#0F172A] prose-h3:text-[#0F172A] prose-p:text-[#475569] prose-a:text-[color:var(--primary)] prose-li:text-[#475569]">
           <blockquote className="rounded-xl border-l-4 border-[#2f6bff] bg-[#F8FAFC] p-4 text-[#0F172A] italic">
             <strong>TL;DR:</strong><br/><br/>
             • Celebrity followers are often passive and do not significantly boost engagement or algorithm reach.<br/>
@@ -60,10 +61,11 @@ export default function Blog2Page() {
           <h2>Key Takeaways</h2>
           <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
+              <caption className="sr-only">Key takeaways</caption>
               <thead className="bg-[#F8FAFC]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Point</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Details</th>
+                  <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Point</th>
+                  <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] bg-white">
@@ -168,10 +170,11 @@ export default function Blog2Page() {
 
           <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
+              <caption className="sr-only">Average engagement rate by follower type</caption>
               <thead className="bg-[#F8FAFC]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Follower type</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Average engagement rate</th>
+                  <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Follower type</th>
+                  <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Average engagement rate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] bg-white">
@@ -243,7 +246,7 @@ export default function Blog2Page() {
             </p>
             <a
               href="/"
-              className="not-prose mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="not-prose mt-6 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
             >
               Scan Your Audience Locally
             </a>
@@ -269,6 +272,8 @@ export default function Blog2Page() {
 
       <JsonLd
         data={blogPostingSchema({
+          description: metadata.description ?? "",
+          modified: "2026-12-24",
           headline: "Instagram Celebrity Followers: Value, Myths & Real Impact",
           path: "/blog/instagram-celebrity-followers-value-myths-impact",
           image: "/blog/Social-media-manager-checking-celebrity-followers.jpeg",

@@ -1,11 +1,12 @@
+import { File, Folder, Tree } from "@/components/magicui/FileTree";
 import { JsonLd } from "@/components/JsonLd";
 import { faqPageSchema } from "@/lib/faq";
-import { pageMeta } from "@/lib/pageMeta";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Download, Clock, Smartphone, Monitor } from "lucide-react";
 
 export const metadata = pageMeta({
   title: "Download Instagram Followers Data (Guide) | Unfollowr",
-  description: "Step-by-step instructions to download your Instagram data export on iPhone, Android, or desktop.",
+  description: "How to request and download your Instagram followers and following lists, step by step, on an iPhone, Android or desktop.",
   path: "/guides/download-instagram-followers-data",
 });
 
@@ -27,6 +28,7 @@ const faqData = [
 export default function DownloadInstagramDataGuide() {
   return (
     <main>
+      <JsonLd data={breadcrumbSchema("/guides/download-instagram-followers-data")} />
       <JsonLd data={faqPageSchema(faqData)} />
       
       <article className="mx-auto max-w-3xl px-6 py-12">
@@ -162,13 +164,19 @@ export default function DownloadInstagramDataGuide() {
             After extracting the ZIP file, you'll find your follower data in these locations:
           </p>
 
-          <div className="my-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 font-mono text-sm">
-            <p className="text-[#475569]"><strong>In the ZIP, go to the connections folder. For Unfollowr you need:</strong></p>
-            <p className="mt-2 text-[#64748B]">connections/followers_and_following/followers_1.html</p>
-            <p className="text-[#64748B]">connections/followers_and_following/following.html</p>
-            <p className="mt-3 text-[#475569]"><strong>JSON also works:</strong></p>
-            <p className="text-[#64748B]">connections/followers_and_following/followers_1.json</p>
-            <p className="text-[#64748B]">connections/followers_and_following/following.json</p>
+          <div className="my-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm">
+            <p className="mb-3 text-[#475569]"><strong>In the ZIP, go to the connections folder. For Unfollowr you need:</strong></p>
+            <Tree label="Files in the Instagram export">
+              <Folder name="connections" defaultOpen>
+                <Folder name="followers_and_following" defaultOpen>
+                  <File name="followers_1.html" needed />
+                  <File name="following.html" needed />
+                  <File name="pending_follow_requests.html" />
+                </Folder>
+              </Folder>
+            </Tree>
+            <p className="mt-3 text-[#475569]"><strong>JSON also works:</strong> the same files end in .json.</p>
+            <p className="mt-1.5 text-[#475569]">With a lot of followers you also get followers_2, followers_3 and so on. Add them all, or upload the ZIP as it is.</p>
           </div>
 
           <p className="text-[#475569] leading-relaxed">
@@ -196,7 +204,7 @@ export default function DownloadInstagramDataGuide() {
             </p>
             <a
               href="/"
-              className="mt-4 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="mt-4 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
             >
               Try Unfollowr Free
             </a>

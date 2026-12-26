@@ -1,14 +1,16 @@
-import { pageMeta } from "@/lib/pageMeta";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 
 export const metadata = pageMeta({
-  title: "Terms of Service | Unfollowr",
-  description: "Terms for using Unfollowr, including acceptable use and disclaimers.",
+  title: "Terms of Service: Acceptable Use | Unfollowr",
+  description: "The terms for using Unfollowr, the free Instagram unfollowers tracker: acceptable use, disclaimers and how to contact us.",
   path: "/terms",
 });
 
 export default function TermsPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
+      <JsonLd data={breadcrumbSchema("/terms")} />
       <h1 className="mb-2 text-3xl font-bold text-[#0F172A]">Terms of Service</h1>
       <p className="mb-6 text-sm text-[#475569]">Last updated: {new Date().toLocaleDateString()}</p>
 
