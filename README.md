@@ -25,11 +25,11 @@
 
 <p align="center">
   <sub>
-    👥 ~2,000 unique users all-time ·
-    📊 278 analyses in the last 28 days ·
+    👥 28,000+ users ·
+    📊 5.7M accounts analyzed ·
     🔐 0 passwords collected
     <br>
-    <i>As of August 2026, from the app's own usage analytics.</i>
+    <i>Mar.–Dec. 2026, from the app's own usage analytics.</i>
   </sub>
 </p>
 
