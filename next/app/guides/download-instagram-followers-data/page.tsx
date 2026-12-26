@@ -53,7 +53,7 @@ export default function DownloadInstagramDataGuide() {
           </p>
         </header>
 
-        <div className="prose prose-slate max-w-none">
+        <div className="max-w-none">
           <p className="text-[#475569] leading-relaxed">
             Instagram gives every user the ability to download their account data, including complete 
             lists of everyone who follows you and everyone you follow. This data export is essential 

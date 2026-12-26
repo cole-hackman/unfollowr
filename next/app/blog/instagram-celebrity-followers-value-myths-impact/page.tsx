@@ -58,7 +58,7 @@ export default function Blog2Page() {
           </p>
 
           <h2>Key Takeaways</h2>
-          <div className="overflow-x-auto my-6">
+          <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
               <thead className="bg-[#F8FAFC]">
                 <tr>
@@ -166,7 +166,7 @@ export default function Blog2Page() {
             Micro-influencers with 10k to 100k followers achieve engagement rates of 3 to 10 percent, significantly higher than mega-influencers and celebrities who typically see just 0.5 to 2 percent. Smaller, more focused audiences outperform large passive ones every time.
           </p>
 
-          <div className="overflow-x-auto my-6">
+          <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
               <thead className="bg-[#F8FAFC]">
                 <tr>
@@ -243,7 +243,7 @@ export default function Blog2Page() {
             </p>
             <a
               href="/"
-              className="mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="not-prose mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
             >
               Scan Your Audience Locally
             </a>
