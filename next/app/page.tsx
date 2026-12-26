@@ -2,32 +2,47 @@ import { HomeClient } from "@/components/HomeClient";
 import { JsonLd } from "@/components/JsonLd";
 import { SEOIntro } from "@/components/SEOIntro";
 import { HOME_FAQ, faqPageSchema } from "@/lib/faq";
-import { Metadata } from "next";
+import { HOME_DESCRIPTION, HOME_TITLE, ORGANIZATION_ID, ORGANIZATION_SCHEMA, SITE_URL, WEBSITE_ID, WEBSITE_SCHEMA, pageMeta } from "@/lib/pageMeta";
 
-export const metadata: Metadata = {
-  title: "Instagram Unfollowers Tracker — Free, No Login | Unfollowr",
-  description: "See who unfollows you on Instagram using your own data export. Unfollowr analyzes JSON/HTML offline—no login, 100% private. Upload your Instagram export today.",
-  alternates: { canonical: "/" },
-};
+export const metadata = pageMeta({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/" });
 
 const webPageSchema = {
   "@context": "https://schema.org",
   "@type": "WebPage",
-  "@id": "https://www.unfollowr.app",
-  url: "https://www.unfollowr.app",
-  name: "Instagram Unfollowers Tracker \u2014 Free, No Login | Unfollowr",
+  "@id": `${SITE_URL}/#webpage`,
+  url: SITE_URL,
+  name: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   inLanguage: "en",
-  description: "See who unfollowed you on Instagram using your data export. Free, no login, private, processed locally.",
-  mainEntityOfPage: {
-    "@id": "https://www.unfollowr.app",
-    "@type": "WebPage",
-  },
+  isPartOf: { "@id": WEBSITE_ID },
+};
+
+const webApplicationSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Unfollowr",
+  url: SITE_URL,
+  description:
+    "Instagram unfollowers tracker that analyzes your Instagram data export locally in your browser to show who doesn't follow you back. No login, private, and runs entirely in-browser.",
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "All",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  featureList: [
+    "Local processing in the browser",
+    "Upload Instagram export (ZIP, JSON or HTML)",
+    "Instant results",
+    "Non-followers, fans and mutuals",
+  ],
+  provider: { "@id": ORGANIZATION_ID },
 };
 
 export default function Home() {
   return (
     <main>
+      <JsonLd data={ORGANIZATION_SCHEMA} />
+      <JsonLd data={WEBSITE_SCHEMA} />
       <JsonLd data={webPageSchema} />
+      <JsonLd data={webApplicationSchema} />
       <JsonLd data={faqPageSchema(HOME_FAQ)} />
       <HomeClient seoIntro={<SEOIntro />} />
     </main>

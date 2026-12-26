@@ -14,8 +14,8 @@ Entra app `unfollowr-github-deploy`. Finish plan:
 1. Cole: rotate the Neon password (plan step 5), and accept the SWA admin
    invitation (GitHub login, expires 2026-12-16) to open `/admin`.
 2. Cole: check the Azure sponsorship balance and expiry (plan step 7).
-3. Cole: product questions left by the 2026-12-25 sweep: "Held for Cole" in
-   `docs/log/sweep-2026-12-25.md`. All of its PRs are merged.
+3. Cole: open questions: `docs/log/sweep-2026-12-25.md` ("Held for Cole") and
+   `docs/seo-audit.md` ("Needs Cole"; branch `seo-and-polish`, not deployed).
 4. Growth plan: `docs/plans/2026-12-09-growth-plan.md`. Live 2026-12-09:
    #17, #22, #24, #26 (parser, results fixes, snapshot diff, extra lists).
    Next: TikTok/Threads, blocked on Cole's real exports (plan question 4).

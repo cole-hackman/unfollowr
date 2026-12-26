@@ -1,4 +1,5 @@
 "use client";
+import { ExampleResults } from "@/components/ExampleResults";
 
 const steps = [
   { num: "1", title: "Export your data", desc: "Download your Followers & Following files from Instagram's settings." },
@@ -33,6 +34,7 @@ export function HowItWorks() {
           </div>
         ))}
       </div>
+      <ExampleResults />
     </section>
   );
 }

@@ -1,11 +1,11 @@
 import { JsonLd } from "@/components/JsonLd";
 import { faqPageSchema } from "@/lib/faq";
-import { pageMeta } from "@/lib/pageMeta";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Shield, CheckCircle2, XCircle, Clock } from "lucide-react";
 
 export const metadata = pageMeta({
   title: "Are Instagram Unfollower Tools Safe? (Guide) | Unfollowr",
-  description: "Learn which unfollower tools are risky, and the safest way to track unfollowers without login.",
+  description: "Which Instagram unfollower tools put your account at risk, the red flags to look for, and how to track unfollowers safely.",
   path: "/guides/instagram-unfollower-tools-safe",
 });
 
@@ -27,6 +27,7 @@ const faqData = [
 export default function UnfollowerToolsSafetyGuide() {
   return (
     <main>
+      <JsonLd data={breadcrumbSchema("/guides/instagram-unfollower-tools-safe")} />
       <JsonLd data={faqPageSchema(faqData)} />
       
       <article className="mx-auto max-w-3xl px-6 py-12">
@@ -219,7 +220,7 @@ export default function UnfollowerToolsSafetyGuide() {
             </p>
             <a
               href="/"
-              className="mt-4 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="mt-4 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
             >
               Try Unfollowr Free
             </a>

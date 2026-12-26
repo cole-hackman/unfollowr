@@ -1,11 +1,11 @@
 import { JsonLd } from "@/components/JsonLd";
 import { faqPageSchema } from "@/lib/faq";
-import { pageMeta } from "@/lib/pageMeta";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 
 export const metadata = pageMeta({
   title: "Who Doesn't Follow You Back on Instagram (Guide) | Unfollowr",
-  description: "Step-by-step way to find non-followers using Instagram’s data export. No login required.",
+  description: "Find the accounts that don't follow you back using Instagram's own data export. Step by step, with no login or password.",
   path: "/guides/how-to-see-who-doesnt-follow-you-instagram",
 });
 
@@ -27,6 +27,7 @@ const faqData = [
 export default function HowToSeeUnfollowersGuide() {
   return (
     <main>
+      <JsonLd data={breadcrumbSchema("/guides/how-to-see-who-doesnt-follow-you-instagram")} />
       <JsonLd data={faqPageSchema(faqData)} />
       
       <article className="mx-auto max-w-3xl px-6 py-12">
@@ -133,7 +134,7 @@ export default function HowToSeeUnfollowersGuide() {
 
           <h3 className="mt-6 text-xl font-semibold text-[#0F172A]">Step 3: Upload to Unfollowr</h3>
           <p className="text-[#475569] leading-relaxed">
-            Now comes the easy part. Go to <a href="/" className="text-[#2f6bff] hover:underline">Unfollowr</a> and 
+            Now comes the easy part. Go to <a href="/" className="text-[color:var(--primary)] underline">Unfollowr</a> and 
             drag both files into the upload area. Our tool will process them instantly in your browser — 
             your files are never uploaded to any server.
           </p>
@@ -198,7 +199,7 @@ export default function HowToSeeUnfollowersGuide() {
             </p>
             <a
               href="/"
-              className="mt-4 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="mt-4 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
             >
               Try Unfollowr Free
             </a>

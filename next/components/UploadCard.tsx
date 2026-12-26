@@ -234,7 +234,7 @@ export function UploadCard() {
               <p className="text-base font-medium text-[color:var(--text)] mb-1.5">
                 Drop your files here
               </p>
-              <p className="text-[13px] text-[color:var(--text-faint)]">
+              <p className="text-[13px] text-[color:var(--text-muted)]">
                 or click to browse · ZIP, JSON or HTML from Instagram&apos;s export
               </p>
             </div>

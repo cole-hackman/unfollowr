@@ -1,14 +1,16 @@
-import { pageMeta } from "@/lib/pageMeta";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 
 export const metadata = pageMeta({
-  title: "Privacy Policy | Unfollowr",
-  description: "How Unfollowr handles your data. Local-first processing with privacy by default.",
+  title: "Privacy Policy: What We Collect | Unfollowr",
+  description: "Your Instagram export is processed in your browser and never uploaded. See which usage data Unfollowr records, and why it does.",
   path: "/privacy",
 });
 
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
+      <JsonLd data={breadcrumbSchema("/privacy")} />
       <h1 className="mb-2 text-3xl font-bold text-[#0F172A]">Privacy Policy</h1>
       <p className="mb-6 text-sm text-[#475569]">Last updated: December 24, 2026</p>
       <section className="mb-6">

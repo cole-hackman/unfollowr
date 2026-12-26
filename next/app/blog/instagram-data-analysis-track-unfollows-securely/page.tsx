@@ -1,11 +1,11 @@
 import { JsonLd } from "@/components/JsonLd";
-import { blogPostingSchema, pageMeta } from "@/lib/pageMeta";
+import { blogPostingSchema, breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { ArrowLeft, Clock } from "lucide-react";
 import { BlogImage } from "@/components/BlogImage";
 
 export const metadata = pageMeta({
   title: "Instagram Data Analysis: Track Unfollows Securely in 2026",
-  description: "Learn how to use Instagram's official data export feature to analyze followers safely without risking account security.",
+  description: "Use Instagram's official data export to analyze your followers and track unfollows without putting your account at risk.",
   path: "/blog/instagram-data-analysis-track-unfollows-securely",
   image: { url: "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg", width: 1280, height: 714, alt: "Woman downloading Instagram data in home office" },
   publishedTime: "2026-04-05T08:00:00+08:00",
@@ -14,6 +14,7 @@ export const metadata = pageMeta({
 export default function Blog1Page() {
   return (
     <main>
+      <JsonLd data={breadcrumbSchema("/blog/instagram-data-analysis-track-unfollows-securely")} />
       <article className="mx-auto max-w-3xl px-6 py-12">
         <a 
           href="/blog" 
@@ -45,7 +46,7 @@ export default function Blog1Page() {
           />
         </div>
 
-        <div className="prose prose-slate max-w-none prose-h2:text-[#0F172A] prose-h3:text-[#0F172A] prose-p:text-[#475569] prose-a:text-[#2f6bff] prose-li:text-[#475569]">
+        <div className="prose prose-slate max-w-none prose-h2:text-[#0F172A] prose-h3:text-[#0F172A] prose-p:text-[#475569] prose-a:text-[color:var(--primary)] prose-li:text-[#475569]">
           <blockquote className="rounded-xl border-l-4 border-[#2f6bff] bg-[#F8FAFC] p-4 text-[#0F172A] italic">
             <strong>TL;DR:</strong><br/><br/>
             • Use Instagram's official data export feature to analyze followers safely without risking account security.<br/>
@@ -60,10 +61,11 @@ export default function Blog1Page() {
           <h2>Key Takeaways</h2>
           <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
+              <caption className="sr-only">Key takeaways</caption>
               <thead className="bg-[#F8FAFC]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Point</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Details</th>
+                  <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Point</th>
+                  <th scope="col" className="px-4 py-3 text-left text-sm font-semibold text-[#0F172A]">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] bg-white">
@@ -230,7 +232,7 @@ export default function Blog1Page() {
             </p>
             <a
               href="/"
-              className="not-prose mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="not-prose mt-6 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
             >
               Analyze Your Data Locally
             </a>
@@ -260,6 +262,8 @@ export default function Blog1Page() {
 
       <JsonLd
         data={blogPostingSchema({
+          description: metadata.description ?? "",
+          modified: "2026-12-24",
           headline: "Instagram Data Analysis: Track Unfollows Securely in 2026",
           path: "/blog/instagram-data-analysis-track-unfollows-securely",
           image: "/blog/Woman-downloading-Instagram-data-in-home-office.jpeg",

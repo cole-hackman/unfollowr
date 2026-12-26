@@ -1,9 +1,10 @@
-import { pageMeta } from "@/lib/pageMeta";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbSchema, pageMeta } from "@/lib/pageMeta";
 import { BookOpen, Shield, Download, ArrowRight } from "lucide-react";
 
 export const metadata = pageMeta({
   title: "Instagram Guides & Resources | Unfollowr",
-  description: "Guides on tracking unfollowers, downloading your Instagram export, and using safe tools.",
+  description: "Guides to finding who doesn't follow you back on Instagram, getting your data export, and picking a safe unfollower tool.",
   path: "/guides",
 });
 
@@ -34,6 +35,7 @@ const guides = [
 export default function GuidesPage() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
+      <JsonLd data={breadcrumbSchema("/guides")} />
       <div className="mb-12 text-center">
         <h1 className="text-4xl font-bold text-[#0F172A]">Instagram Guides</h1>
         <p className="mt-4 text-lg text-[#64748B]">
@@ -63,7 +65,7 @@ export default function GuidesPage() {
                   <ArrowRight className="h-5 w-5 shrink-0 text-[#94A3B8] transition group-hover:translate-x-1 group-hover:text-[#2f6bff]" />
                 </div>
                 <p className="mt-2 text-[#64748B]">{guide.description}</p>
-                <span className="mt-3 inline-block text-sm text-[#94A3B8]">{guide.readTime}</span>
+                <span className="mt-3 inline-block text-sm text-[#64748B]">{guide.readTime}</span>
               </div>
             </a>
           );
@@ -77,7 +79,7 @@ export default function GuidesPage() {
         </p>
         <a
           href="/"
-          className="mt-4 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+          className="mt-4 inline-flex items-center rounded-full bg-[color:var(--primary)] px-6 py-3 font-medium text-white transition hover:bg-[color:var(--primary-hover)]"
         >
           Try Unfollowr Free
         </a>
