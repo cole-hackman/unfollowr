@@ -88,7 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               "Local processing in the browser",
               "Upload Instagram export (JSON or HTML)",
               "Instant results",
-              "Smart analysis and categorization"
+              "Non-followers, fans and mutuals"
             ],
             provider: {
               "@type": "Organization",
