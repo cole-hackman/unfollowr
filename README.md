@@ -34,7 +34,7 @@
 </p>
 
 <!-- HERO: the results dashboard after an analysis — the non-followers list with
-segment chips (brand / creator / spam) and the charts row. Better: a short GIF
+the "Likely creators & brands" chip. Better: a short GIF
 of drag-dropping the export files and landing on results, showing the whole
 loop. Use a test account's export, not a real person's followers.
 Save as docs/media/demo.gif (keep under 5MB) and replace this comment with:
@@ -62,8 +62,8 @@ Save as docs/media/demo.gif (keep under 5MB) and replace this comment with:
 - **Non-followers, fans, and mutuals** from one drag-and-drop of Instagram's official export (HTML or JSON)
 - **Parsed entirely in the browser** — follower lists never leave your device, and there's no upload endpoint
 - **No account, no login, no API** — nothing for Instagram to detect, so nothing to get banned for
-- **Automatic segmentation** of non-followers into brands, creators, likely spam, and likely friends
-- **Filtering and charts** to work through a long list quickly
+- **Likely creators and brands** flagged among non-followers by username, to keep all at once
+- **Search, letter filter and a keep list** to work through a long list quickly
 
 ---
 
@@ -84,17 +84,17 @@ detect.
 ```mermaid
 flowchart LR
     X[Instagram<br/>'Download your information'<br/>export] -->|drag and drop| B[Browser<br/>Next.js app]
-    B -->|parse + cross-reference<br/>+ segment, on device| R[Non-followers · Fans · Mutuals]
+    B -->|parse + cross-reference,<br/>on device| R[Non-followers · Fans · Mutuals]
     B -.->|usage events only<br/>no usernames| F[Flask analytics service<br/>Postgres]
 ```
 
 - **The live product is the Next.js app in `next/`.** Export files are parsed
   entirely in the browser — followers and following lists never leave the
   device. There is no upload endpoint and no user account.
-- **Cross-referencing and segmentation.** The two lists are cross-referenced
-  into non-followers, fans, and mutuals. Each non-follower is segmented
-  (brand, creator, spam, likely-friend) by a client-side heuristic over
-  username and bio tokens in `next/lib/classify.ts`.
+- **Cross-referencing.** The two lists are cross-referenced into
+  non-followers, fans, and mutuals. Non-followers whose usernames look like
+  creators, artists or brands are flagged by a client-side heuristic in
+  `next/lib/likelyPublic.ts`.
 - **The only data the app sends** is usage analytics: page views, result counts,
   timings, page speed and error types, never usernames or file contents. A small
   Flask service writes the events to Postgres with the browser type, a
@@ -158,7 +158,7 @@ throwaway local Postgres.
 ## 🎯 Scope and non-goals
 
 **In scope:** analyzing your own exported Instagram data — non-followers,
-fans, mutuals, heuristic segmentation, filtering.
+fans, mutuals, a username heuristic for likely creators and brands, filtering.
 
 **Not in scope:**
 
@@ -177,8 +177,8 @@ uploaded exports to Flask and classified accounts with Gemini. The rewrite
 moved parsing into the browser. What it bought: the privacy claim that
 differentiates the product, no follower data to protect, and nothing to scale. What
 it cost: the LLM classifier — sending follower lists to a server for Gemini
-would break the promise, so the live app uses a token-heuristic port that
-misclassifies more.
+would break the promise, so the live app only guesses likely creators and
+brands from the username.
 
 **The official data export as the only input.** What it bought: zero ban
 risk and no credentials, which competitor apps can't say. What it cost: real
@@ -196,9 +196,9 @@ change without notice.
   was also checked against a real export; the HTML shape was not.
 - Usage analytics silently do nothing unless `NEXT_PUBLIC_API_URL` was set at
   build time.
-- Heuristic segmentation fails in predictable ways: a friend with "designer"
-  in their bio becomes a creator; a brand without brand-words passes as a
-  person.
+- The creators-and-brands guess reads only the username, so it fails in
+  predictable ways: a friend whose handle ends in "dj" is flagged; a brand
+  without a brand-word in its name is not.
 - A failed analysis is recorded as an error type and a stage, with no file
   details, so a report from the user is often still needed to fix it.
 

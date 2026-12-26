@@ -15,7 +15,7 @@ Unfollowr.app is a privacy-focused Instagram unfollower tracker that enables use
 ## How it Works
 - Upload your Followers and Following files (JSON or HTML) exported from Instagram.
 - All processing occurs in your browser, ensuring privacy.
-- See instant results of who doesn't follow back, categorized for decision-making.
+- See instant results of who doesn't follow back, plus fans and mutuals.
 
 ## Blog
 - [Track unfollows securely in 2026](https://www.unfollowr.app/blog/instagram-data-analysis-track-unfollows-securely)

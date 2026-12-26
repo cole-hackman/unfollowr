@@ -58,7 +58,7 @@ export default function Blog1Page() {
           </p>
 
           <h2>Key Takeaways</h2>
-          <div className="overflow-x-auto my-6">
+          <div className="not-prose overflow-x-auto my-6">
             <table className="w-full min-w-full divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden">
               <thead className="bg-[#F8FAFC]">
                 <tr>
@@ -152,7 +152,7 @@ export default function Blog1Page() {
             The biggest mistake people make is downloading a random unfollower app and handing it their Instagram login. Many third-party apps require login credentials, violate Instagram's Terms of Service, and risk bans or data theft. Even if the app looks polished, you have no way to verify what it does with your password once you've typed it in.
           </p>
 
-          <div className="rounded-xl border border-red-200 bg-red-50 p-5 my-6">
+          <div className="not-prose rounded-xl border border-red-200 bg-red-50 p-5 my-6">
             <strong className="text-red-800">Warning:</strong>
             <p className="mt-2 text-sm text-red-800 mb-0">Using unauthorized third-party apps that access your Instagram account via your credentials or unofficial API connections directly violates Instagram's Terms of Service. This can result in temporary action blocks, shadowbans, or permanent account suspension.</p>
           </div>
@@ -220,7 +220,7 @@ export default function Blog1Page() {
             <a href="/">Unfollowr.app</a> was built specifically for Instagram users who want clear, actionable unfollow insights without the risks that come with credential-based apps. You upload your exported JSON files directly in your browser, and all analysis happens locally on your device. Your files and the usernames in them are never uploaded.
           </p>
           <p>
-            The tool automatically compares your followers and following lists, categorizes accounts as friends, brands, celebrities, or potential spam, and surfaces exactly who isn't following you back. It's the same workflow described in this guide, just faster and with a clean visual interface. No login. No password. No account risk. If you're serious about understanding your Instagram audience while keeping your data safe, it's the logical next step.
+            The tool automatically compares your followers and following lists, flags likely creators and brands by username, and surfaces exactly who isn't following you back. It's the same workflow described in this guide, just faster and with a clean visual interface. No login. No password. No account risk. If you're serious about understanding your Instagram audience while keeping your data safe, it's the logical next step.
           </p>
           
           <div className="mt-10 mb-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center">
@@ -230,7 +230,7 @@ export default function Blog1Page() {
             </p>
             <a
               href="/"
-              className="mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
+              className="not-prose mt-6 inline-flex items-center rounded-full bg-[#2f6bff] px-6 py-3 font-medium text-white transition hover:bg-[#1d5ae0]"
             >
               Analyze Your Data Locally
             </a>

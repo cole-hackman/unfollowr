@@ -53,7 +53,7 @@ export default function UnfollowerToolsSafetyGuide() {
           </p>
         </header>
 
-        <div className="prose prose-slate max-w-none">
+        <div className="max-w-none">
           <p className="text-[#475569] leading-relaxed">
             Instagram unfollower tools are incredibly popular — millions of people want to know who 
             doesn't follow them back. But here's the uncomfortable truth: most unfollower apps on the 
