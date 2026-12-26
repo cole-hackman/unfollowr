@@ -141,16 +141,16 @@ export default function HowToSeeUnfollowersGuide() {
           <h3 className="mt-6 text-xl font-semibold text-[#0F172A]">Step 4: Review Your Results</h3>
           <p className="text-[#475569] leading-relaxed">
             Within seconds, you'll see a complete list of accounts that don't follow you back. Unfollowr 
-            automatically categorizes them into groups like:
+            also shows:
           </p>
           <ul className="my-4 list-disc space-y-2 pl-6 text-[#475569]">
-            <li><strong>Brands & Businesses</strong> — Company accounts you follow</li>
-            <li><strong>Celebrities</strong> — Famous accounts with large followings</li>
-            <li><strong>Potential Spam</strong> — Accounts that look suspicious</li>
-            <li><strong>Friends</strong> — Accounts that appear to be real people</li>
+            <li><strong>Your fans</strong> — Accounts that follow you that you don't follow back</li>
+            <li><strong>Mutuals</strong> — Accounts you follow that follow you back</li>
+            <li><strong>Likely creators & brands</strong> — Non-followers whose usernames look like artists, creators or businesses</li>
+            <li><strong>Changes since last time</strong> — From your second upload in the same browser: who unfollowed you and who is new</li>
           </ul>
           <p className="text-[#475569] leading-relaxed">
-            This categorization helps you make informed decisions about who to keep following and who 
+            These lists help you make informed decisions about who to keep following and who 
             you might want to unfollow.
           </p>
 

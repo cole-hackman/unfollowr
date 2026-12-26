@@ -3,7 +3,7 @@
 const steps = [
   { num: "1", title: "Export your data", desc: "Download your Followers & Following files from Instagram's settings." },
   { num: "2", title: "Upload here", desc: "Drag and drop both files into Unfollowr. We accept JSON and HTML." },
-  { num: "3", title: "See results", desc: "Instantly see who doesn't follow you back, sorted by category." },
+  { num: "3", title: "See results", desc: "Instantly see who doesn't follow you back, plus your fans and mutuals." },
 ];
 
 export function HowItWorks() {
