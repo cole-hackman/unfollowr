@@ -10,9 +10,9 @@ admin panel is already non-functional (SESSION_SECRET and ADMIN_PASSWORD_HASH
 are unset, so app.py falls back to random per-boot values), and /api/ai/* is
 already disabled (no GEMINI_API_KEY). See docs/azure-migration-plan.md section 0.
 
-Fallback: set the App Service startup command back to `gunicorn app:app
---preload --workers 2 --timeout 120` to serve the full legacy app again.
-app.py is untouched and still importable -- no redeploy required.
+Going back to the full legacy app needs a redeploy: app.py is still in the
+repo, but backend.yml does not put it in the deploy package. See decision 7
+in docs/decisions.md.
 """
 
 import os
