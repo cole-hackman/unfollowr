@@ -53,7 +53,7 @@ export default function HowToSeeUnfollowersGuide() {
           </p>
         </header>
 
-        <div className="prose prose-slate max-w-none">
+        <div className="max-w-none">
           <p className="text-[#475569] leading-relaxed">
             Want to know who doesn't follow you back on Instagram? You're not alone. Whether you're 
             trying to clean up your following list, understand your engagement better, or just curious 
